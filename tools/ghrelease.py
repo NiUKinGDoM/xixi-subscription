@@ -72,7 +72,7 @@ def token():
     ★③ 是 2026-11-09 补的：这台机器上 token 存在 Windows 凭据管理器里，
       git push 一直好用，但发版脚本读不到 —— 每次都要手动 export，
       换机还得重配。既然 git 能取到，直接借它的。
-      （`git credential fill` 是只读查询，不会改动凭据。）
+      （直接读 Windows 凭据管理器 API，不经过 Git Credential Manager，不会弹选账户窗口。）
     """
     for k in ("GITHUB_TOKEN", "GH_TOKEN"):
         v = os.environ.get(k)
@@ -83,19 +83,13 @@ def token():
         v = io_read(f).strip()
         if v:
             return v
-    # ③ 系统凭据管理器
+    # ③ 系统凭据管理器（直接读 Windows API，绕过 Git Credential Manager，不弹"选择账户"窗口）
     try:
-        import subprocess
-        p = subprocess.run(
-            ["git", "credential", "fill"],
-            input="protocol=https\nhost=github.com\n\n",
-            capture_output=True, text=True, timeout=10,
-        )
-        for line in (p.stdout or "").splitlines():
-            if line.startswith("password="):
-                v = line.split("=", 1)[1].strip()
-                if v:
-                    return v
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from wincred import read as wincred_read
+        v = wincred_read()
+        if v:
+            return v
     except Exception:
         pass
     print("✗ 没有 GitHub token。")
