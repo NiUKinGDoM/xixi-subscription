@@ -44,6 +44,11 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.1", "2026-12-20",
+            added = listOf("线上更新检测：照搬徒步小记 Updater，一个版本一个 Release",
+                           "应用内下载更新：gh-proxy.com / gh.xmly.dev 国内镜像 + 官方直链兜底 + 断点续传"),
+            fixed = listOf("更新包签名证书指纹校验，防止被替换"),
+            optimized = listOf("离线时检查更新不再报失败，中性提示")),
         VersionNote("v1.0.1.0", "2026-12-20",
             added = listOf("小米等机型小白条适配：显式透明状态栏/导航栏 + 关闭对比度强制"),
             fixed = listOf("所有弹窗按钮固定底部、不再需要滑动才显示全（内容区单独滚动）",
