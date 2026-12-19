@@ -113,7 +113,7 @@ fun SettingsScreen(vm: MainViewModel) {
 
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
-    var updateResult by remember { mutableStateOf<UpdateChecker.Result?>(null) }
+    var updateResult by remember { mutableStateOf<com.xixi.subscription.data.Updater.Result?>(null) }
     val openUrl: (String) -> Unit = { url ->
         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             .onFailure { vm.toast("没有可以打开链接的浏览器") }
@@ -212,8 +212,23 @@ fun SettingsScreen(vm: MainViewModel) {
                 changelogDlg = true
             }
             Divider()
-            Item(Icons.Rounded.SystemUpdate, Color(0xFF22C55E), "检查更新", "本地版本，更新请手动安装新版") {
-                vm.toast("当前是本地版本 ${BuildConfig.VERSION_NAME}，更新请手动安装新版 APK")
+            Item(Icons.Rounded.SystemUpdate, Color(0xFF22C55E), "检查更新",
+                if (checking) "正在检查…" else null) {
+                if (checking) return@Item
+                checking = true
+                scope.launch {
+                    // ★照搬徒步小记：Updater.check 四态结果，离线/已是最新都不算失败
+                    when (val res = com.xixi.subscription.data.Updater.check(ctx)) {
+                        is com.xixi.subscription.data.Updater.Result.Update -> updateResult = res
+                        com.xixi.subscription.data.Updater.Result.Offline ->
+                            vm.toast("离线，稍后再试")
+                        com.xixi.subscription.data.Updater.Result.UpToDate ->
+                            vm.toast("已是最新版本 v${BuildConfig.VERSION_NAME}")
+                        com.xixi.subscription.data.Updater.Result.Failed ->
+                            vm.toast("检查失败，稍后再试")
+                    }
+                    checking = false
+                }
             }
         }
 
@@ -257,38 +272,15 @@ fun SettingsScreen(vm: MainViewModel) {
         )
     }
     if (changelogDlg) com.xixi.subscription.ui.ChangelogDialog(onDismiss = { changelogDlg = false })
-    updateResult?.let { r ->
-        val dismiss = { updateResult = null }
-        when (r) {
-            is UpdateChecker.Result.NewVersion -> AppAlertDialog(
-                onDismissRequest = dismiss,
-                title = { Text("发现新版本 ${r.release.version}") },
-                text = {
-                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                        Text("当前版本 ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (r.release.notes.isNotBlank()) {
-                            Spacer(Modifier.height(10.dp))
-                            Text(r.release.notes, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                },
-                confirmButton = { GlassTextButton(onClick = { openUrl(r.release.url); dismiss() }) { Text("前往下载") } },
-                dismissButton = { GlassTextButton(onClick = dismiss) { Text("以后再说") } },
-            )
-            is UpdateChecker.Result.UpToDate -> AppAlertDialog(
-                onDismissRequest = dismiss,
-                title = { Text("已是最新版本") },
-                text = { Text("当前版本 ${BuildConfig.VERSION_NAME}") },
-                confirmButton = { GlassTextButton(onClick = dismiss) { Text("好的") } },
-            )
-            UpdateChecker.Result.NoRelease -> AppAlertDialog(
-                onDismissRequest = dismiss,
-                title = { Text("暂无发布版本") },
-                text = { Text("GitHub 上还没有发布版本。") },
-                confirmButton = { GlassTextButton(onClick = { openUrl(UpdateChecker.RELEASES_URL); dismiss() }) { Text("打开仓库") } },
-                dismissButton = { GlassTextButton(onClick = dismiss) { Text("关闭") } },
-            )
-        }
+    // ★照搬徒步小记：发现新版本 → UpdateAvailableDialog（应用内下载 + 镜像 + 签名校验 + 安装）
+    (updateResult as? com.xixi.subscription.data.Updater.Result.Update)?.let { r ->
+        com.xixi.subscription.ui.UpdateAvailableDialog(
+            release = r.release,
+            onStart = {
+                com.xixi.subscription.data.ApkDownloader.start(ctx, r.release)
+            },
+            onDismiss = { updateResult = null },
+        )
     }
     importUri?.let { uri ->
         AppAlertDialog(
