@@ -295,3 +295,14 @@ sonyplaystation|PlayStation|DIGITAL|00439C|0|CNY|1|MONTH|ALIPAY|||playstation.co
 orange|Orange|DIGITAL|FF7900|0|CNY|1|MONTH|ALIPAY|||orange.com|PhoneAndroid
 movistar|Movistar|DIGITAL|019DF4|0|CNY|1|MONTH|ALIPAY|||movistar.com|PhoneAndroid
 telefonica|Telefónica|DIGITAL|019DF4|0|CNY|1|MONTH|ALIPAY|||telefonica.com|PhoneAndroid
+
+# ── 补充：西材精铸 XPC + 常用应用（2026-12-21）──
+xpc|西材精铸 XPC|OTHER|0000D0|0|CNY|1|MONTH|ALIPAY||||PhoneAndroid
+wechat|微信|LIFE|07C160|0|CNY|1|MONTH|ALIPAY|||wechat.com|Chat
+alipay|支付宝|LIFE|1677FF|0|CNY|1|MONTH|ALIPAY|||alipay.com|PhoneAndroid
+taobao|淘宝|LIFE|FF5000|0|CNY|1|MONTH|ALIPAY|||taobao.com|ShoppingCart
+tiktok|抖音|LIFE|FE2C55|0|CNY|1|MONTH|ALIPAY|||tiktok.com|PhoneAndroid
+kuaishou|快手|LIFE|FF6600|0|CNY|1|MONTH|ALIPAY|||kuaishou.com|PhoneAndroid
+xiaohongshu|小红书|LIFE|FF2442|0|CNY|1|MONTH|ALIPAY|||xiaohongshu.com|PhotoCamera
+baidu|百度|LIFE|2932E1|0|CNY|1|MONTH|ALIPAY|||baidu.com|PhoneAndroid
+aliexpress|速卖通|LIFE|E43225|0|CNY|1|MONTH|ALIPAY|||aliexpress.com|ShoppingCart
