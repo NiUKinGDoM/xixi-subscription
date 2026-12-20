@@ -68,10 +68,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        // ★小白条（手势导航条）适配：小米/OPPO/vivo 等机型 edge-to-edge 后仍可能给导航栏
-        //   画一层不透明底色或强制对比度遮罩。显式透明 + 关闭对比度强制，让内容延伸到屏幕底、
-        //   小白条颜色/图标由 SystemBarStyle.auto 按主题自动反色（Theme.kt 里已处理）。
+        // ★★小白条（手势导航条）适配（2026-12-20 根因修复）：
+        //   不用无参 enableEdgeToEdge()——它内部用 SystemBarStyle.auto()(nightMode=0)，
+        //   在 API29+ 会 setNavigationBarContrastEnforced(true) 给小白条画灰底方块。
+        //   改用 light/dark(nightMode=1/2) ⇒ 库自身就不画遮罩；主题色由 Theme.kt 跟随切换。
+        //   小米/OPPO/vivo 等国产 ROM 再显式关一次 + 透明色兜底。
+        val initialBars = if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES) {
+            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(initialBars, initialBars)
         try {
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             window.statusBarColor = android.graphics.Color.TRANSPARENT
