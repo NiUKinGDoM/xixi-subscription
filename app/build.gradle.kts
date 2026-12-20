@@ -19,7 +19,7 @@ android {
         // ★四段式版本号（与待办 app 完全同款规则）：只改 vc 一行，版本名自动算
         //   每段 0~10（满 10 进位）：第四段=vc%11，第三段=(vc/11)%11，第二段=(vc/121)%11
         //   vc=1 → 1.0.0.1；待办 vc=54 → 1.0.4.10
-        val vc = 11
+        val vc = 14
         versionCode = vc
         versionName = "1.${(vc / 121) % 11}.${(vc / 11) % 11}.${vc % 11}"
         ksp { arg("room.schemaLocation", "$projectDir/schemas") }
