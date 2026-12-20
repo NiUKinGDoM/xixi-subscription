@@ -35,6 +35,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import com.xixi.subscription.ui.GlassTextButton
+import com.xixi.subscription.ui.GlassTextField
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,7 +122,7 @@ fun IconPickerSheet(
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     var q by remember { mutableStateOf("") }
-    GlassBottomSheet(onDismissRequest = onDismiss) {
+    GlassBottomSheet(onDismissRequest = onDismiss, inputCapable = true) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             // ★玻璃分段控件（替代原生 PrimaryTabRow）
             Row(
@@ -147,7 +148,9 @@ fun IconPickerSheet(
             Spacer(Modifier.height(12.dp))
             when (tab) {
                 0 -> {
-                    OutlinedTextField(q, { q = it }, label = { Text("搜索品牌") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    // ★输入法修复：Popup 里的原生 OutlinedTextField 拿不到焦点、弹不出软键盘；
+                    //   改用徒步小记同款 GlassTextField（BasicTextField，弹窗内更稳）+ 上面 Popup focusable=true。
+                    GlassTextField(q, { q = it }, "搜索品牌 / Netflix、爱奇艺…", modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     val list = PresetCatalog.all.filter {
                         IconFiles.presetRes(context, it.key) != 0 && (q.isBlank() || it.name.contains(q, true) || it.key.contains(q, true))
