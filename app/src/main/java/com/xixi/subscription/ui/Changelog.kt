@@ -44,6 +44,13 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.3", "2026-12-20",
+            fixed = listOf("云端备份/恢复/检查更新在主线程跑网络导致卡死无响应（真正的闪退根因）",
+                           "所有 WebDAV 网络调用与检查更新切到 IO 线程")),
+        VersionNote("v1.0.1.2", "2026-12-20",
+            fixed = listOf("应用内更新缺少 REQUEST_INSTALL_PACKAGES 权限导致无法安装",
+                           "清除照搬徒步小记遗留的官网 version.json 死代码（指向别的 App）"),
+            optimized = listOf("六项体检脚本改为跑全部单元测试 + 修正四段式版本算法")),
         VersionNote("v1.0.1.1", "2026-12-20",
             added = listOf("线上更新检测：照搬徒步小记 Updater，一个版本一个 Release",
                            "应用内下载更新：gh-proxy.com / gh.xmly.dev 国内镜像 + 官方直链兜底 + 断点续传"),
