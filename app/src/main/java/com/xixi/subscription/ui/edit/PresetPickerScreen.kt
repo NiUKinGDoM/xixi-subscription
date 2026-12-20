@@ -18,6 +18,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -82,8 +87,13 @@ fun PresetPickerScreen(onBack: () -> Unit, onPick: (key: String?, query: String)
 
     val cs = MaterialTheme.colorScheme
     val extra = com.xixi.subscription.ui.theme.LocalExtra.current
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, topBar = {
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        // ★小白条适配：只消费顶部 statusBars，底部靠显式 Spacer（透明导航栏机型 inset 不可靠）
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
         TopAppBar(
+            modifier = androidx.compose.ui.Modifier.windowInsetsPadding(WindowInsets.statusBars),
             title = { Text("添加订阅", style = MaterialTheme.typography.titleLarge) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
             colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent, scrolledContainerColor = cs.background),
@@ -164,6 +174,13 @@ fun PresetPickerScreen(onBack: () -> Unit, onPick: (key: String?, query: String)
                             Spacer(Modifier.height(6.dp))
                             Text(p.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
+                    }
+                }
+                // ★小白条适配：网格末尾显式留白，与主页同款（透明导航栏机型 inset 不可靠）
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        Spacer(Modifier.height(56.dp))
+                        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                     }
                 }
             }
