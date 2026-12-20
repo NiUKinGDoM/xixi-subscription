@@ -263,3 +263,35 @@ gomo|GOMO|TELECOM|#FF4D00|10|SGD|1|MONTH|CREDIT_CARD||sg:GOMO Singapore|gomo.sg|
 circles|Circles.Life|TELECOM|#E52E2E|20|SGD|1|MONTH|CREDIT_CARD||sg:Circles.Life|circles.life|SimCard
 holafly|Holafly eSIM|TELECOM|#FF3B6B|19|USD|1|MONTH|CREDIT_CARD||us:Holafly|holafly.com|SimCard
 nomad|Nomad eSIM|TELECOM|#000000|10|USD|1|MONTH|CREDIT_CARD||us:Nomad eSIM|getnomad.app|SimCard
+
+# ── 品牌图标大更新（2026-12-21）：手机厂商 + 数码品牌 + 补充运营商 ──
+huawei|华为|DIGITAL|C6362C|0|CNY|1|MONTH|ALIPAY|||huawei.com|PhoneAndroid
+samsung|三星|DIGITAL|1428A0|0|CNY|1|MONTH|ALIPAY|||samsung.com|PhoneAndroid
+xiaomi|小米|DIGITAL|FF6900|0|CNY|1|MONTH|ALIPAY|||xiaomi.com|PhoneAndroid
+oppo|OPPO|DIGITAL|1BA784|0|CNY|1|MONTH|ALIPAY|||oppo.com|PhoneAndroid
+vivo|vivo|DIGITAL|415FFF|0|CNY|1|MONTH|ALIPAY|||vivo.com|PhoneAndroid
+honor|荣耀|DIGITAL|0068B7|0|CNY|1|MONTH|ALIPAY|||honor.com|PhoneAndroid
+oneplus|一加|DIGITAL|EB0029|0|CNY|1|MONTH|ALIPAY|||oneplus.com|PhoneAndroid
+motorola|摩托罗拉|DIGITAL|5C92FA|0|CNY|1|MONTH|ALIPAY|||motorola.com|PhoneAndroid
+nokia|诺基亚|DIGITAL|005AFF|0|CNY|1|MONTH|ALIPAY|||nokia.com|PhoneAndroid
+apple|苹果|DIGITAL|1D1D1F|0|CNY|1|MONTH|ALIPAY|||apple.com|PhoneAndroid
+sony|索尼|DIGITAL|000000|0|CNY|1|MONTH|ALIPAY|||sony.com|PhoneAndroid
+lg|LG|DIGITAL|A50034|0|CNY|1|MONTH|ALIPAY|||lg.com|PhoneAndroid
+htc|HTC|DIGITAL|0066B3|0|CNY|1|MONTH|ALIPAY|||htc.com|PhoneAndroid
+asus|华硕|DIGITAL|00539B|0|CNY|1|MONTH|ALIPAY|||asus.com|PhoneAndroid
+lenovo|联想|DIGITAL|E2231A|0|CNY|1|MONTH|ALIPAY|||lenovo.com|PhoneAndroid
+meizu|魅族|DIGITAL|FF4132|0|CNY|1|MONTH|ALIPAY|||meizu.com|PhoneAndroid
+blackberry|黑莓|DIGITAL|1475DC|0|CNY|1|MONTH|ALIPAY|||blackberry.com|PhoneAndroid
+sharp|夏普|DIGITAL|99CC00|0|CNY|1|MONTH|ALIPAY|||sharp.com|PhoneAndroid
+panasonic|松下|DIGITAL|0041C0|0|CNY|1|MONTH|ALIPAY|||panasonic.com|PhoneAndroid
+googlepixel|Google Pixel|DIGITAL|4285F4|0|CNY|1|MONTH|ALIPAY|||google.com|PhoneAndroid
+fairphone|Fairphone|DIGITAL|4495D1|0|CNY|1|MONTH|ALIPAY|||fairphone.com|PhoneAndroid
+dji|大疆 DJI|DIGITAL|0971CE|0|CNY|1|MONTH|ALIPAY|||dji.com|PhoneAndroid
+nikon|尼康|DIGITAL|FFE100|0|CNY|1|MONTH|ALIPAY|||nikon.com|PhoneAndroid
+nvidia|NVIDIA|DIGITAL|76B900|0|CNY|1|MONTH|ALIPAY|||nvidia.com|PhoneAndroid
+intel|英特尔|DIGITAL|0068B5|0|CNY|1|MONTH|ALIPAY|||intel.com|PhoneAndroid
+amd|AMD|DIGITAL|ED1C24|0|CNY|1|MONTH|ALIPAY|||amd.com|PhoneAndroid
+sonyplaystation|PlayStation|DIGITAL|00439C|0|CNY|1|MONTH|ALIPAY|||playstation.com|SportsEsports
+orange|Orange|DIGITAL|FF7900|0|CNY|1|MONTH|ALIPAY|||orange.com|PhoneAndroid
+movistar|Movistar|DIGITAL|019DF4|0|CNY|1|MONTH|ALIPAY|||movistar.com|PhoneAndroid
+telefonica|Telefónica|DIGITAL|019DF4|0|CNY|1|MONTH|ALIPAY|||telefonica.com|PhoneAndroid
