@@ -18,6 +18,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -129,8 +134,13 @@ fun StatsScreen(vm: MainViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        // ★小白条适配：只让 Scaffold 消费顶部 statusBars（给 TopAppBar）；
+        //   底部 navigationBars 不靠这里的 pad —— 透明导航栏机型上 inset 可能不可靠，
+        //   与主页一致改用列表末尾的显式 Spacer 留白（见文件末尾）。
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                modifier = androidx.compose.ui.Modifier.windowInsetsPadding(WindowInsets.statusBars),
                 title = { Text("支出统计", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent, scrolledContainerColor = cs.background),
@@ -329,9 +339,13 @@ fun StatsScreen(vm: MainViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
                     }
                 }
             }
-            // ★小白条适配：Scaffold 的 padding(pad) 已消费 systemBars（含 navigationBars），
-            //   这里只补一点收尾间距，不再叠加 navigationBarsPadding —— 否则底部留白翻倍。
-            item { Spacer(Modifier.height(12.dp)) }
+            // ★小白条适配（与主页 HomeScreen 完全一致）：Scaffold 只消费顶部 statusBars，
+            //   底部靠显式 Spacer 留白 —— 透明导航栏机型上 navigationBars inset 不可靠，
+            //   显式留白才能保证最后一项不被小白条遮挡。
+            item {
+                Spacer(Modifier.height(72.dp))
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
         }
     }
 
