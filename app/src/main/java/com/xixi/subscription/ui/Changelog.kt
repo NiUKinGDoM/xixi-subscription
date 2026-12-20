@@ -44,6 +44,10 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.5", "2026-12-21",
+            added = listOf("图标大更新：新增 30 个品牌图标（华为/小米/三星/苹果/OPPO/vivo/荣耀/一加/诺基亚等手机厂商 + 大疆/尼康/NVIDIA/英特尔/AMD 数码品牌 + 补充运营商）",
+                           "品牌图标采用官方主色 + 白色 logo（浅色底自动换深色 logo），自适应缩放与现有图标库大小观感统一"),
+            optimized = listOf("预设总数 264 → 294，新增「数码产品」分类")),
         VersionNote("v1.0.1.4", "2026-12-20",
             fixed = listOf("小白条优化不见了：Theme 主题切换时重复 enableEdgeToEdge(auto) 把对比度遮罩画回来，改用 light/dark 样式根治",
                            "支出统计页底部留白翻倍：Scaffold 已消费 navigationBars 又叠加 Spacer，去掉重复",
