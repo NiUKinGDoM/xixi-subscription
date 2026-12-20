@@ -204,8 +204,26 @@ fun SubnookTheme(mode: com.xixi.subscription.data.ThemeMode = com.xixi.subscript
     }
     val activity = androidx.compose.ui.platform.LocalContext.current as? androidx.activity.ComponentActivity
     androidx.compose.runtime.LaunchedEffect(dark) {
-        val style = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
-        activity?.enableEdgeToEdge(style, style)
+        // ★★小白条适配（根因修复，2026-12-20）：
+        //   enableEdgeToEdge 在 API29+ 内部按 SystemBarStyle.nightMode 决定
+        //   setNavigationBarContrastEnforced：nightMode==0 ⇒ true（画灰底遮罩），非 0 ⇒ false。
+        //   SystemBarStyle.auto() 的 nightMode 恒为 0 ⇒ 主题切换时把 MainActivity 里手动关掉的
+        //   对比度强制又打开，小白条上出现灰方块 —— 这就是"小白条优化不见了"的真正原因。
+        //   改用 dark()(nightMode=2)/light()(nightMode=1)：库自身即关闭遮罩，且图标随主题反色。
+        //   末尾再显式兜底一次，兼容个别国产 ROM。
+        val bars = if (dark) {
+            androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+        activity?.enableEdgeToEdge(bars, bars)
+        try {
+            activity?.window?.navigationBarColor = android.graphics.Color.TRANSPARENT
+            activity?.window?.statusBarColor = android.graphics.Color.TRANSPARENT
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                activity?.window?.isNavigationBarContrastEnforced = false
+            }
+        } catch (t: Throwable) { /* 个别机型不支持，忽略 */ }
     }
     val extra = if (dark) {
         ExtraColors(
