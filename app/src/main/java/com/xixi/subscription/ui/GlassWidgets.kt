@@ -88,7 +88,10 @@ fun GlassButton(
                 enabled = enabled,
             )
             .safeClickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 11.dp),
+            .padding(vertical = 11.dp)
+            // ★★修复：按钮撑满 Box(weight(1f)) 分配宽度（与徒步小记 GlassButton 一致）。
+            //   之前缺这行，检测更新弹窗等「两按钮并排」处按钮只按文字宽度、偏小不对齐。
+            .fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         Text(
