@@ -297,5 +297,14 @@ object PresetCatalog {
         Preset("orange", "Orange", Category.DIGITAL, 0xFFFF7900, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
         Preset("movistar", "Movistar", Category.DIGITAL, 0xFF019DF4, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
         Preset("telefonica", "Telefónica", Category.DIGITAL, 0xFF019DF4, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
+        Preset("xpc", "西材精铸 XPC", Category.OTHER, 0xFF0000D0, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
+        Preset("wechat", "微信", Category.LIFE, 0xFF07C160, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "Chat"),
+        Preset("alipay", "支付宝", Category.LIFE, 0xFF1677FF, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
+        Preset("taobao", "淘宝", Category.LIFE, 0xFFFF5000, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "ShoppingCart"),
+        Preset("tiktok", "抖音", Category.LIFE, 0xFFFE2C55, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
+        Preset("kuaishou", "快手", Category.LIFE, 0xFFFF6600, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
+        Preset("xiaohongshu", "小红书", Category.LIFE, 0xFFFF2442, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhotoCamera"),
+        Preset("baidu", "百度", Category.LIFE, 0xFF2932E1, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "PhoneAndroid"),
+        Preset("aliexpress", "速卖通", Category.LIFE, 0xFFE43225, 0.0, "CNY", 1, CycleUnit.MONTH, PayMethod.ALIPAY, "ShoppingCart"),
     )
 }
