@@ -76,7 +76,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.xixi.subscription.BuildConfig
 import com.xixi.subscription.data.Currencies
-import com.xixi.subscription.data.UpdateChecker
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -217,8 +216,13 @@ fun SettingsScreen(vm: MainViewModel) {
                 if (checking) return@Item
                 checking = true
                 scope.launch {
-                    // ★照搬徒步小记：Updater.check 四态结果，离线/已是最新都不算失败
-                    when (val res = com.xixi.subscription.data.Updater.check(ctx)) {
+                    // ★★必须切到 IO 线程：Updater.check 是同步阻塞的 OkHttp 调用（8秒超时），
+                    //   直接在 Main dispatcher 调会卡界面甚至 ANR（徒步小记用 ioScope() 就是这个原因）。
+                    val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.xixi.subscription.data.Updater.check(ctx)
+                    }
+                    // ★照搬徒步小记：四态结果，离线/已是最新都不算失败
+                    when (res) {
                         is com.xixi.subscription.data.Updater.Result.Update -> updateResult = res
                         com.xixi.subscription.data.Updater.Result.Offline ->
                             vm.toast("离线，稍后再试")
