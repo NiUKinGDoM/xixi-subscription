@@ -44,6 +44,11 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.6", "2026-12-21",
+            added = listOf("启动自动检查更新：1:1 照搬徒步小记，延迟 1.5 秒查 GitHub，发现新版本自动弹窗",
+                           "自动检查克制策略：已是最新 / 离线 / 失败全静默，不打扰启动",
+                           "本地自动备份：每天一份私有 JSON，保留最近 7 份，数据全在本机多一道保险"),
+            fixed = listOf("更新弹窗按钮尺寸：GlassButton 补 fillMaxWidth，两按钮并排时撑满对齐")),
         VersionNote("v1.0.1.5", "2026-12-21",
             added = listOf("图标大更新：新增 30 个品牌图标（华为/小米/三星/苹果/OPPO/vivo/荣耀/一加/诺基亚等手机厂商 + 大疆/尼康/NVIDIA/英特尔/AMD 数码品牌 + 补充运营商）",
                            "品牌图标采用官方主色 + 白色 logo（浅色底自动换深色 logo），自适应缩放与现有图标库大小观感统一"),
