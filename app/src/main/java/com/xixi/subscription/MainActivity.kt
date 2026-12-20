@@ -36,6 +36,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.blur
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -103,6 +104,44 @@ class MainActivity : ComponentActivity() {
                 kotlinx.coroutines.delay(3000)
                 com.xixi.subscription.data.CrashGuard.markStartupOk(appCtx)
             }
+            // ★★启动自动检查更新（1:1 照搬徒步小记）：延迟 1.5s 查一次 GitHub，
+            //   只在真有新版本时弹窗；已是最新 / 离线 / 失败全部静默（一进 App 就报错最招人烦）。
+            //   IO 线程执行，且整个包 try-catch —— 检查更新绝不能影响启动。
+            var autoUpdateRelease by remember {
+                mutableStateOf<com.xixi.subscription.data.Updater.Release?>(null)
+            }
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(1500)
+                if (!com.xixi.subscription.data.Net.isOnline(appCtx)) return@LaunchedEffect
+                val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        com.xixi.subscription.data.Updater.check(appCtx)
+                    } catch (t: Throwable) {
+                        null
+                    }
+                }
+                if (res is com.xixi.subscription.data.Updater.Result.Update) {
+                    autoUpdateRelease = res.release
+                }
+            }
+            // ★★本地自动备份（1:1 照搬徒步小记 MainActivity:1141）：延迟 8s 让首页先画出来，
+            //   每天最多一份私有 JSON，保留最近 7 份 —— 数据全在本机，这是最后一道保险。
+            //   整个流程在 IO + try-catch，失败绝不影响使用。
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(8_000)
+                try {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val app = appCtx.applicationContext as? com.xixi.subscription.App
+                        if (app != null) {
+                            com.xixi.subscription.data.LocalBackup.backupIfDue(appCtx) {
+                                com.xixi.subscription.data.BackupCodec.encode(app.backup.snapshot())
+                            }
+                        }
+                    }
+                } catch (e: Throwable) {
+                    android.util.Log.w("subscription", "本地自动备份跳过", e)
+                }
+            }
             val settings by vm.state.collectAsState()
             SubnookTheme(settings.settings.theme) {
                 // ★液态玻璃采样源（待办同款结构）：
@@ -134,6 +173,16 @@ class MainActivity : ComponentActivity() {
                         AppBottomBar(nav)
                         // ★徒步小记同款 Toast：画在最上层，语义色 + 自动消失
                         com.xixi.subscription.ui.AppToastHost()
+                        // ★启动自动检查发现的新版本（见上方 LaunchedEffect）
+                        autoUpdateRelease?.let { r ->
+                            com.xixi.subscription.ui.UpdateAvailableDialog(
+                                release = r,
+                                onStart = {
+                                    com.xixi.subscription.data.ApkDownloader.start(appCtx, r)
+                                },
+                                onDismiss = { autoUpdateRelease = null },
+                            )
+                        }
                     }
                 }
             }
