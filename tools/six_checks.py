@@ -126,12 +126,13 @@ def check_docs():
     vc = re.search(r"val vc\s*=\s*(\d+)", gradle)
     status = io.open(os.path.join(ROOT, "当前状态.md"), encoding="utf-8").read()
     changelog = io.open(os.path.join(JAVA, "ui", "Changelog.kt"), encoding="utf-8").read()
-    vc_val = vc.group(1) if vc else "?"
-    ver = f"1.0.0.{vc_val}"
+    vc_int = int(vc.group(1)) if vc else 0
+    # ★四段式版本号算法（和 build.gradle.kts 完全一致）：vc=12 → 1.0.1.1
+    ver = f"1.{(vc_int // 121) % 11}.{(vc_int // 11) % 11}.{vc_int % 11}"
     has_status = ver in status
     has_changelog = f"v{ver}" in changelog
     record("④", "文档-版本号一致", has_status and has_changelog,
-           f"vc={vc_val} → {ver}；状态文档={'有' if has_status else '缺'} 更新日志={'有' if has_changelog else '缺'}")
+           f"vc={vc_int} → {ver}；状态文档={'有' if has_status else '缺'} 更新日志={'有' if has_changelog else '缺'}")
     readme = os.path.join(ROOT, "README.md")
     record("④", "文档-README存在", os.path.exists(readme), "OK" if os.path.exists(readme) else "缺失")
 
@@ -145,8 +146,8 @@ def check_build():
     gradle_bin = os.environ.get("GRADLE_BIN", "D:/AndroidDev/gradle-9.9.3/bin/gradle.bat")
     env = os.environ.copy()
     env["JAVA_HOME"] = env.get("JAVA_HOME", "D:/AndroidDev/jdk-21")
-    cmd = [gradle_bin, "testDebugUnitTest", "--tests",
-           "com.xixi.subscription.LiquidGlassSmokeTest", "--no-daemon", "--console=plain"]
+    # ★跑全部单元测试（不指定 --tests）—— 曾因只跑玻璃冒烟测试而漏掉 UpdateCheckerTest 编译失败
+    cmd = [gradle_bin, "testDebugUnitTest", "--no-daemon", "--console=plain"]
     try:
         r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
         ok = r.returncode == 0 and "BUILD SUCCESSFUL" in (r.stdout + r.stderr)
