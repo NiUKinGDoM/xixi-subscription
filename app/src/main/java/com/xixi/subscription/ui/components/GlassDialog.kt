@@ -98,9 +98,10 @@ fun AppAlertDialog(
 @Composable
 fun GlassBottomSheet(
     onDismissRequest: () -> Unit,
+    inputCapable: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    GlassOverlay(onDismiss = onDismissRequest, bottomClose = false) {
+    GlassOverlay(onDismiss = onDismissRequest, bottomClose = false, inputCapable = inputCapable) {
         Column(Modifier.fillMaxWidth()) {
             content()
         }
