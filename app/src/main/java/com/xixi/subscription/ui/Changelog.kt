@@ -44,6 +44,12 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.4", "2026-12-20",
+            fixed = listOf("小白条优化不见了：Theme 主题切换时重复 enableEdgeToEdge(auto) 把对比度遮罩画回来，改用 light/dark 样式根治",
+                           "支出统计页底部留白翻倍：Scaffold 已消费 navigationBars 又叠加 Spacer，去掉重复",
+                           "MainActivity 首帧用 light/dark 样式，避免启动瞬间小白条灰底闪烁"),
+            optimized = listOf("启用 R8 混淆 + 资源压缩，安装包体积 26MB → 13MB",
+                               "保留 Room/Serialization/Receiver 与崩溃行号，混淆后功能与排障不受影响")),
         VersionNote("v1.0.1.3", "2026-12-20",
             fixed = listOf("云端备份/恢复/检查更新在主线程跑网络导致卡死无响应（真正的闪退根因）",
                            "所有 WebDAV 网络调用与检查更新切到 IO 线程")),
