@@ -116,7 +116,7 @@ def call(method, url, tok, data=None, content_type="application/json", raw=None)
     if body is not None:
         req.add_header("Content-Type", content_type)
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=600) as r:
             txt = r.read().decode("utf-8", "replace")
             return r.status, (json.loads(txt) if txt.strip() else {})
     except urllib.error.HTTPError as e:
