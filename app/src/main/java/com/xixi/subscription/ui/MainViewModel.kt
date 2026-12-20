@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class UiState(
     val subs: List<Subscription> = emptyList(),
@@ -238,34 +239,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val webDav: StateFlow<com.xixi.subscription.data.WebDavConfig> =
         a.webDav.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.xixi.subscription.data.WebDavConfig())
 
-    /** 测试连接成功才保存；[password] 为 null 表示不改密码 */
+    /** 测试连接成功才保存；[password] 为 null 表示不改密码
+     *  ★★必须切 IO 线程：saveAccount 内部是同步 OkHttp 连接，直接在 Main 调会卡界面甚至 ANR
+     *  （这就是"点云端备份没反应/闪退"的真正根因）。 */
     suspend fun saveWebDav(url: String, user: String, password: String?): Result<Unit> =
-        runCatching { a.cloud.saveAccount(url, user, password) }
-            .onSuccess { toast("连接成功，已保存") }
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { a.cloud.saveAccount(url, user, password) }
+        }.onSuccess { toast("连接成功，已保存") }
 
     fun clearWebDav() = viewModelScope.launch {
-        a.webDav.clear()
-        com.xixi.subscription.data.CloudBackup.schedule(a, false)
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            a.webDav.clear()
+            com.xixi.subscription.data.CloudBackup.schedule(a, false)
+        }
         toast("已移除 WebDAV 账号")
     }
 
-    fun setAutoBackup(on: Boolean) = viewModelScope.launch {
+    fun setAutoBackup(on: Boolean) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         a.webDav.setAutoBackup(on)
         com.xixi.subscription.data.CloudBackup.schedule(a, on)
     }
 
     /** 在 ViewModel 里跑，离开设置页也不会中断上传 */
     fun cloudBackup(onDone: () -> Unit = {}) = viewModelScope.launch {
-        runCatching { a.cloud.backup() }
+        withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { a.cloud.backup() } }
             .onSuccess { toast("已备份到云端") }
             .onFailure { toast("云端备份失败：${it.message}") }
         onDone()
     }
 
-    suspend fun cloudList(): Result<List<com.xixi.subscription.data.RemoteFile>> = runCatching { a.cloud.list() }
+    suspend fun cloudList(): Result<List<com.xixi.subscription.data.RemoteFile>> =
+        withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { a.cloud.list() } }
 
     fun cloudRestore(name: String) = viewModelScope.launch {
-        runCatching { a.cloud.restore(name) }
+        withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { a.cloud.restore(name) } }
             .onSuccess {
                 Scheduler.runAll(a)
                 toast("已从云端恢复 ${it.subs} 个项目、${it.payments} 条付款记录")
@@ -273,7 +280,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .onFailure { toast("恢复失败：${it.message}") }
     }
 
-    fun onResume() = viewModelScope.launch {
+    fun onResume() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        // ★回前台时跑数据库批量处理 + 汇率检查，必须 IO 线程（原来在主线程会卡顿）
         Scheduler.runAll(a)
         a.rates.refreshIfStale()
     }
