@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -330,7 +329,9 @@ fun StatsScreen(vm: MainViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
                     }
                 }
             }
-            item { Spacer(Modifier.navigationBarsPadding()) }
+            // ★小白条适配：Scaffold 的 padding(pad) 已消费 systemBars（含 navigationBars），
+            //   这里只补一点收尾间距，不再叠加 navigationBarsPadding —— 否则底部留白翻倍。
+            item { Spacer(Modifier.height(12.dp)) }
         }
     }
 
