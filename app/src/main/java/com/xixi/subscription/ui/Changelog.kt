@@ -44,6 +44,10 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.7", "2026-12-21",
+            added = listOf("新增西材精铸 XPC 品牌图标（官方蓝底 + XPC logo）",
+                           "新增常用应用图标：微信/支付宝/淘宝/抖音/快手/小红书/百度/速卖通，官方品牌色"),
+            fixed = listOf("图标选择弹窗搜索品牌调不出输入法：Popup 改 focusable + 输入框换玻璃输入框，软键盘可正常弹出")),
         VersionNote("v1.0.1.6", "2026-12-21",
             added = listOf("启动自动检查更新：1:1 照搬徒步小记，延迟 1.5 秒查 GitHub，发现新版本自动弹窗",
                            "自动检查克制策略：已是最新 / 离线 / 失败全静默，不打扰启动",
