@@ -44,35 +44,6 @@ object Updater {
     private const val RELEASES_API =
         "https://api.github.com/repos/NiUKinGDoM/xixi-subscription/releases?per_page=30"
 
-    // ★★2026-12-04 删掉 jsDelivr 三节点（VERSION_HOSTS）。
-    //
-    //  历史：2026-11-16 发现 jsDelivr 会缓存脏数据（能读到、但是旧版本），
-    //  当时加了三节点轮询来对抗。但实测下来这是**错的解法**：
-    //    · 三个节点同属 jsDelivr 一套基础设施，会一起脏 —— 2026-11-16 连 purge 4 次
-    //      反而三个全变旧；2026-12-04 又出现 cdn=1.1.2.4、fastly/gcore=1.1.2.3。
-    //    · 脏数据比"读不到"更坏：能正常解析，App 一比就判"已是最新"，用户永远收不到更新。
-    //    · 官网 CF Pages（下面的 VERSION_JSON_SITE）从 11-16 起就是第一顺位，
-    //      国内直连、发版自动同步、实测从不脏 —— 它才是那个"更稳定的源"。
-    //
-    //  结论：jsDelivr 三个是同一套不可靠基础设施的冗余，留着只会拖慢检查
-    //  （官网没命中时要串行等 3×8s 超时）并制造困惑。删掉。
-    //  新链路：**官网（唯一静态源）→ GitHub API（最后兜底）**。
-    //  ⚠️ VERSION_JSON 常量也一并删了，别留死角。
-
-    /**
-     * ★★2026-12-04 唯一的静态更新源：官网（Cloudflare Pages）。
-     *
-     * 为什么不用 jsDelivr：它三个节点同属一套基础设施，会一起缓存脏数据
-     * （仓库已是新版、节点还是旧的，purge 无效）—— 详见上面的删除说明。
-     * 官网 CF Pages 国内直连、发版脚本自动同步、实测从不脏。
-     * 官网万一不可用 → 回退 GitHub API（见 check()）。
-     *
-     * ⚠️ CF Pages 对不存在的路径返回「200 + 首页 HTML」（软 404）。
-     *    这里解析 JSON 会抛异常并被 catch → 自然跳过，不会误判。
-     */
-    private const val VERSION_JSON_SITE =
-        "https://xixi-hiking-site.pages.dev/version.json"
-
     /**
      * 资产名里出现这些词才算「本应用的安装包」。
      *
@@ -138,56 +109,6 @@ object Updater {
         // 订阅管家没有官网 version.json 静态源 ⇒ 直接查 GitHub releases 列表。
         // （徒步小记是官网优先 + GitHub 兜底；这里没有官网，就只走 GitHub 这一条。）
         return query(RELEASES_API)
-    }
-
-    /**
-     * 读官网的 version.json（唯一的静态更新源）。
-     *
-     * @return null = 官网不可用 / 内容异常（调用方回退 GitHub API）；
-     *         UpToDate / Update = 源可用且给出了明确结论。
-     */
-    private fun jsonCheck(): Result? {
-        val local = currentVersion()
-        // ★★2026-12-04 简化：只查官网一个源。
-        //   原来还有 jsDelivr 三节点轮询，但它们和官网是串行请求的 ——
-        //   官网一次命中时根本走不到它们；官网没命中时要白等 3×8s 超时，
-        //   而且三个节点同属一套基础设施、会同时缓存脏数据（见上方删除说明）。
-        //   现在：官网能读到就用它，读不到/脏了就回 null 交给 GitHub API。
-        return try {
-            // 官网 CF Pages 不加 query：实测带 query 对部分 UA 会 403
-            val req = Request.Builder().url(VERSION_JSON_SITE)
-                .header("Accept", "application/json").build()
-            client.newCall(req).execute().use { res ->
-                if (!res.isSuccessful) return null
-                // ★软 404 防护：CF Pages 对不存在的路径返回 200 + 首页 HTML。
-                //   JSON 解析会抛异常 → 被下面 catch 吞掉 → 回 GitHub API，不会误判。
-                val txt = res.body?.string() ?: return null
-                val o = JSONObject(txt)
-                val tag = o.optString("tag", "")
-                val apkUrl = o.optString("url", "")
-                if (tag.isBlank() || apkUrl.isBlank()) return null
-
-                when {
-                    isNewer(tag, local) -> Result.Update(
-                        Release(
-                            tag = tag, apkUrl = apkUrl,
-                            name = o.optString("version", ""),
-                            body = o.optString("notes", ""), isBeta = false
-                        )
-                    )
-                    // 官网版本比本机旧 = 异常（官网发版自动同步，不该落后）。
-                    // 不拿它下"已是最新"，回 GitHub API 复核。
-                    isNewer(local, tag) -> {
-                        Log.i("subscription", "官网版本清单落后($tag)，改用 GitHub API 复核")
-                        null
-                    }
-                    else -> Result.UpToDate   // tag == local
-                }
-            }
-        } catch (e: Throwable) {
-            Log.i("subscription", "官网版本清单不可用，改用 GitHub API：${e.message}")
-            null
-        }
     }
 
     /** 查一个仓库的发布列表，找出版本最高且比本机新的那条 */
@@ -287,12 +208,8 @@ object Updater {
     /**
      * 打开下载页（浏览器）—— 只在应用内下载失败时兜底用。
      *
-     * ★★2026-12-04 改走官网：原来直接开 GitHub releases 页，国内要么打不开、
-     *   要么一堆英文让用户懵。官网 `/download` 是 CF Pages 的边缘函数，
-     *   会按 UA 自动分流到最快的镜像（gh-proxy / gh.xmly），且已指向原生版仓库。
-     *   用户看到的是自己的下载页，点一下就下，不用在 GitHub 里找 apk 资产。
-     *
-     * 参数 url 保留是为了不改调用点签名；这里故意忽略它 —— 官网比裸 GitHub 直链更合适。
+     * 订阅管家没有官网，直接开本仓库的 GitHub Releases 页。
+     * 参数 url 保留是为了不改调用点签名；这里故意忽略它，统一指向 releases 列表。
      */
     fun openDownload(ctx: Context, url: String) {
         try {
