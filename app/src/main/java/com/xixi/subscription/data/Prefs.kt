@@ -10,4 +10,10 @@ object Prefs {
     }
     fun getBool(ctx: Context, key: String, def: Boolean = false): Boolean =
         ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).getBoolean(key, def)
+
+    fun setString(ctx: Context, key: String, value: String) {
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().putString(key, value).apply()
+    }
+    fun getString(ctx: Context, key: String, def: String = ""): String =
+        ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE).getString(key, def) ?: def
 }
