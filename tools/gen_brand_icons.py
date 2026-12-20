@@ -61,6 +61,16 @@ BRANDS = [
     ("orange",    "Orange",     "orange",     "#FF7900", "PhoneAndroid"),  # Orange 橙
     ("movistar",  "Movistar",   "movistar",   "#019DF4", "PhoneAndroid"),  # Movistar 蓝
     ("telefonica","Telefónica", "telefonica", "#019DF4", "PhoneAndroid"),  # Telefónica 蓝
+    # ── 常用应用（2026-12-21 补充，官方色）──────────────────────
+    ("wechat",    "微信",       "wechat",     "#07C160", "Chat"),          # 微信绿
+    ("alipay",    "支付宝",     "alipay",     "#1677FF", "PhoneAndroid"),  # 支付宝蓝
+    ("taobao",    "淘宝",       "taobao",     "#FF5000", "ShoppingCart"),  # 淘宝橙
+    ("zhihu",     "知乎",       "zhihu",      "#0066FF", "PhoneAndroid"),# 知乎蓝
+    ("tiktok",    "抖音",       "tiktok",     "#FE2C55", "PhoneAndroid"),    # 抖音红
+    ("kuaishou",  "快手",       "kuaishou",   "#FF6600", "PhoneAndroid"),    # 快手橙
+    ("xiaohongshu","小红书",    "xiaohongshu","#FF2442", "PhotoCamera"),  # 小红书红
+    ("baidu",     "百度",       "baidu",      "#2932E1", "PhoneAndroid"),        # 百度蓝
+    ("aliexpress","速卖通",     "aliexpress", "#E43225", "ShoppingCart"),  # 速卖通红
 ]
 
 
