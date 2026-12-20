@@ -199,6 +199,9 @@ fun GlassOverlay(
     corner: Int = 24,
     maxHeightFraction: Float = 0.80f,
     bottomClose: Boolean = true,
+    // ★带输入框的弹窗传 true：Popup 用 focusable=true 才能让 TextField 拿到焦点、弹出软键盘。
+    //   默认 false 保持返回键仍由主窗口 BackHandler 处理、不被 Popup 抢走（见下方注释）。
+    inputCapable: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val nested = LocalInOverlay.current
@@ -249,7 +252,7 @@ fun GlassOverlay(
                 ): androidx.compose.ui.unit.IntOffset = androidx.compose.ui.unit.IntOffset(0, 0)
             },
             properties = androidx.compose.ui.window.PopupProperties(
-                focusable = false,
+                focusable = inputCapable,
                 clippingEnabled = false
             )
         ) {
@@ -287,6 +290,7 @@ fun GlassOverlay(
         corner = corner,
         maxHeightFraction = maxHeightFraction,
         bottomClose = bottomClose,
+        inputCapable = inputCapable,
         participateInStack = true,
         content = content
     )
@@ -314,6 +318,8 @@ private fun GlassOverlayImpl(
      *   否则会出现「关闭 + 取消」两个同义按钮。
      */
     bottomClose: Boolean = true,
+    /** 带输入框的弹窗传 true：Popup focusable=true 才能弹软键盘（见外层同名参数说明） */
+    inputCapable: Boolean = false,
     /** 是否参与弹窗栈：嵌套弹窗传 false（否则会把外层顶掉，见 LocalInOverlay 注释） */
     participateInStack: Boolean = true,
     /** 用更厚的膜：背后不是模糊背景而是黑底/照片时（灯箱里的确认框） */
@@ -514,7 +520,7 @@ private fun GlassOverlayImpl(
                 ): androidx.compose.ui.unit.IntOffset = androidx.compose.ui.unit.IntOffset(0, 0)
             },
             properties = androidx.compose.ui.window.PopupProperties(
-                focusable = false,
+                focusable = inputCapable,
                 clippingEnabled = false
             )
         ) {
