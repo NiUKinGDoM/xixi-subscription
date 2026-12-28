@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- ★Miuix 0.9.5 声明 minSdk 33；本 app minSdk 26，低版本由库 isRuntimeShaderSupported() 自动降级为半透明纯色 -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur, top.yukonga.miuix.kmp.material" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- ★应用内更新：拉起系统安装器必须声明（否则系统设置里不出现"允许安装未知应用"开关） -->
