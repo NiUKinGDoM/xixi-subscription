@@ -22,10 +22,16 @@ object SafeTap {
     @Volatile
     var appContext: Context? = null
 
+    /**
+     * ★★待办同款（指南 3.4）：`view?.context ?: appContext ?: return`；
+     *   读 Prefs.KEY_HAPTIC（默认 true，设置页「震动反馈」开关写同一个键）；
+     *   任何异常吞掉 —— 震动失败绝不影响点击本身。
+     */
     fun tap(view: android.view.View?) {
         try {
-            val v = view ?: return
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            val ctx = view?.context ?: appContext ?: return
+            if (!com.xixi.subscription.data.Prefs.getBool(ctx, com.xixi.subscription.data.Prefs.KEY_HAPTIC, true)) return
+            view?.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         } catch (t: Throwable) {
         }
     }
