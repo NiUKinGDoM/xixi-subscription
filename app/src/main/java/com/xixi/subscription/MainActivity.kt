@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.unit.dp
-import com.xixi.subscription.ui.components.FloatingNavBar
 import com.xixi.subscription.ui.components.NavItem
 import com.xixi.subscription.ui.components.StatusBarScrim
 import androidx.compose.material3.SnackbarHost
@@ -62,6 +61,7 @@ import com.xixi.subscription.ui.edit.PresetPickerScreen
 import com.xixi.subscription.ui.home.HomeScreen
 import com.xixi.subscription.ui.settings.SettingsScreen
 import com.xixi.subscription.ui.theme.SubnookTheme
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
                 window.isNavigationBarContrastEnforced = false
             }
         } catch (t: Throwable) { /* 个别机型不支持，忽略 */ }
+        // ★★指南 3.4 必做：SafeTap.tap(view) 的实现是 `view?.context ?: appContext ?: return`，
+        //   未注入时底栏震动与 SafeTap.run 异常兜底 Toast 会静默失效。注入全局 Context 兜底。
+        com.xixi.subscription.ui.SafeTap.appContext = applicationContext
         handleIntent(intent)
         setContent {
             // 界面稳定 3 秒后清零崩溃计数（连续崩溃才会进安全模式）
@@ -148,6 +151,8 @@ class MainActivity : ComponentActivity() {
                 //   LiquidBackdropHost 只录「背景 + 页面内容」；底栏是它的**兄弟**画在外面，
                 //   这样底栏玻璃采样的是内容层，不会采样到自己和底栏 ⇒ 杜绝自采样递归闪退。
                 val contentBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+                // ★★Miuix 底栏采样源（指南 3.1）：与待办同款 rememberLayerBackdrop，录「背景 + 页面内容」，不含底栏/弹窗
+                val miuixContentBackdrop = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop()
                 val nav = rememberNavController()
                 // ★徒步小记同款：弹窗打开时给采样源整体做真 GPU 模糊（弹窗在独立 Popup 窗口，不会被糊）
                 val overlayCount = com.xixi.subscription.ui.OverlayOpen.count.intValue
@@ -156,12 +161,15 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.xixi.subscription.ui.liquid.LocalContentBackdrop provides contentBackdrop,
                     com.xixi.subscription.ui.liquid.LocalLiquidBackdrop provides contentBackdrop,
+                    com.xixi.subscription.ui.liquid.miuix.LocalMiuixContentBackdrop provides miuixContentBackdrop,
                 ) {
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                         com.xixi.subscription.ui.liquid.LiquidBackdropHost(
                             state = contentBackdrop,
                             modifier = Modifier.fillMaxSize()
-                                .let { m -> if (bgBlur > 0.05f) m.blur(bgBlur.dp) else m },
+                                .let { m -> if (bgBlur > 0.05f) m.blur(bgBlur.dp) else m }
+                                // ★唯一采样源：背景 + 页面内容录进 miuix 层（底栏是其兄弟节点，不会自采样）
+                                .layerBackdrop(miuixContentBackdrop),
                         ) {
                             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                                 com.xixi.subscription.ui.SubscriptionBackground()
@@ -366,12 +374,18 @@ private fun AppBottomBar(nav: NavHostController) {
         contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
     ) {
         AnimatedVisibility(showBar, enter = fadeIn(), exit = fadeOut()) {
-            FloatingNavBar(
-                items = tabs,
-                current = route,
+            // ★★iOS 26 Liquid Glass 悬浮胶囊底栏（待办 v1.0.5.7 定型版，指南 3.2）：
+            //   普通视图与任何子视图共用同一个组件实例，只切 keys/labels/icons。
+            com.xixi.subscription.ui.liquid.miuix.MiuixGlassBottomBar(
+                dark = com.xixi.subscription.ui.theme.LocalIsDark.current,
+                selected = route ?: "home",
                 onSelect = { nav.switchTab(it) },
-                // ★玻璃添加键只在订阅页显示（待办同款：添加是主页的入口）
+                // ★玻璃添加键只在订阅页显示（用户明确要求：日历/设置页不显示）
                 onAdd = if (route == "home") ({ nav.navigate(Routes.PRESETS) }) else null,
+                keys = tabs.map { it.route },
+                labels = tabs.map { it.label },
+                icons = tabs.map { it.icon },
+                selectedIcons = tabs.map { it.selectedIcon },
             )
         }
     }
