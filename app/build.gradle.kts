@@ -19,7 +19,7 @@ android {
         // ★四段式版本号（与待办 app 完全同款规则）：只改 vc 一行，版本名自动算
         //   每段 0~10（满 10 进位）：第四段=vc%11，第三段=(vc/11)%11，第二段=(vc/121)%11
         //   vc=1 → 1.0.0.1；待办 vc=54 → 1.0.4.10
-        val vc = 18
+        val vc = 19
         versionCode = vc
         versionName = "1.${(vc / 121) % 11}.${(vc / 11) % 11}.${vc % 11}"
         ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -90,6 +90,10 @@ dependencies {
 
     // ★液态玻璃：Kyant0/backdrop 2.0.2（与待办/徒步小记同款，AGSL 折射 + 色散）
     implementation("io.github.kyant0:backdrop:2.0.2")
+    // ★★液态玻璃底栏底座（2026-12-28 照《底栏液态玻璃移植指南-订阅管家》引入，与待办 v1.0.5.7 同款）：
+    //   Miuix blur + material（prism_ui / FlSpeak 同源渲染管线），底栏/开关/透镜用
+    implementation("top.yukonga.miuix.kmp:miuix-blur:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-material:0.9.5-rc06")
 
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.activity:activity-compose:1.11.0")
