@@ -44,6 +44,11 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.1.8", "2026-12-28",
+            added = listOf("底栏全面更新为待办 v1.0.5.7 同款 iOS 26 液态玻璃悬浮胶囊（Miuix 渲染管线，严格照移植指南）",
+                           "设置页新增「震动反馈」开关：控制点按与底栏长按/过格轻震"),
+            optimized = listOf("长按胶囊 1.39 倍真鼓出 + 透镜折射亮边 + 图标放大；拖动跟手速度拉伸、过格震动、松手弹簧吸附",
+                               "设置开关改为待办同款玻璃滑块：拖动拉伸形变、松手弹簧吸附")),
         VersionNote("v1.0.1.7", "2026-12-21",
             added = listOf("新增西材精铸 XPC 品牌图标（官方蓝底 + XPC logo）",
                            "新增常用应用图标：微信/支付宝/淘宝/抖音/快手/小红书/百度/速卖通，官方品牌色"),
