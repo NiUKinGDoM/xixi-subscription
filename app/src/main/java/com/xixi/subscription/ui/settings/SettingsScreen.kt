@@ -33,6 +33,7 @@ import com.xixi.subscription.ui.theme.LocalExtra
 import com.xixi.subscription.data.ThemeMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.WindowInsets
@@ -150,6 +151,28 @@ fun SettingsScreen(vm: MainViewModel) {
                         )
                     }
                 }
+            }
+            Divider()
+            // ★★震动反馈开关（指南 3.4 / 规格 7）：写 Prefs.KEY_HAPTIC="haptic_on"，默认 true；
+            //   底栏 SafeTap.tap 读同一个键，关掉后底栏长按/过格/点击全部静音。
+            var hapticOn by remember { mutableStateOf(com.xixi.subscription.data.Prefs.getBool(ctx, com.xixi.subscription.data.Prefs.KEY_HAPTIC, true)) }
+            val setHaptic: (Boolean) -> Unit = { on ->
+                com.xixi.subscription.data.Prefs.setBool(ctx, com.xixi.subscription.data.Prefs.KEY_HAPTIC, on)
+                hapticOn = on
+            }
+            Row(
+                Modifier.fillMaxWidth().safeClickable { setHaptic(!hapticOn) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconTile(Icons.Rounded.Vibration, Color(0xFF14B8A6))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("震动反馈", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(2.dp))
+                    Text("点按、底栏长按拖动时轻震", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(10.dp))
+                com.xixi.subscription.ui.components.GlassSwitch(hapticOn, { setHaptic(it) })
             }
         }
 
