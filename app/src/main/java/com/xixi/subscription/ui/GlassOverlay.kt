@@ -30,16 +30,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Color
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.drawBackdrop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.xixi.subscription.ui.liquid.LocalContentBackdrop
-import com.xixi.subscription.ui.liquid.glassStatic
-import com.xixi.subscription.ui.liquid.liquidGlassSurface
 import com.xixi.subscription.ui.theme.LocalIsDark
 
 /**
@@ -378,7 +373,6 @@ private fun GlassOverlayImpl(
         else -> 0.96f
     }
 
-    val pageBackdrop = LocalContentBackdrop.current
 
     // ★★2026-11-03 一次只显示一个弹窗（用户：「不许两个弹窗盖弹窗」）
     //   后开的压到栈顶，先开的不绘制；后开的一关，先开的**自动回到栈顶重新出现**
@@ -496,7 +490,6 @@ private fun GlassOverlayImpl(
             appear = appear.value,
             onRequestClose = closeWithAnim,
             screenH = screenH,
-            pageBackdrop = pageBackdrop,
             dismissSource = dismissSource,
             blockSource = blockSource
         )
@@ -559,7 +552,6 @@ private fun OverlayBody(
     appear: Float,
     onRequestClose: () -> Unit,
     screenH: Dp,
-    pageBackdrop: com.kyant.backdrop.Backdrop?,
     dismissSource: androidx.compose.foundation.interaction.MutableInteractionSource,
     blockSource: androidx.compose.foundation.interaction.MutableInteractionSource
 ) {
