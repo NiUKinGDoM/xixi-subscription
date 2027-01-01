@@ -27,6 +27,7 @@ data class UiState(
     val subs: List<Subscription> = emptyList(),
     val settings: AppSettings = AppSettings(),
     val rates: RateTable = RateTable(emptyMap(), 0),
+    val payments: List<PaymentRecord> = emptyList(),
     val loaded: Boolean = false,
 ) {
     val active get() = subs.filter { it.active }
@@ -36,6 +37,10 @@ data class UiState(
     val activeInstallments get() = active.filter { it.isInstallment }
 
     fun total(period: SummaryPeriod = settings.period) = Billing.total(subs, period, rates, settings.displayCurrency)
+
+    /** 本月实际已付（折算显示币种），用于月预算超额提醒 */
+    fun monthPaid(ym: java.time.YearMonth = java.time.YearMonth.from(Billing.today())) =
+        com.xixi.subscription.domain.Features.monthPaid(payments, rates, settings.displayCurrency, ym)
 
     /** [from, to] 内还没付的账单合计（显示币种，订阅 + 分期）：首页 / 统计页「未来7天 / 未来30天 / 未来一年」和统计页柱状图共用 */
     fun upcoming(from: java.time.LocalDate, to: java.time.LocalDate) =
@@ -75,8 +80,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages = _messages.asSharedFlow()
 
-    val state: StateFlow<UiState> = combine(a.dao.observeAll(), a.settings.flow, a.rates.table) { subs, s, r ->
-        UiState(subs, s, r, loaded = true)
+    val state: StateFlow<UiState> = combine(a.dao.observeAll(), a.settings.flow, a.rates.table, a.dao.observeAllPayments()) { subs, s, r, pay ->
+        UiState(subs, s, r, pay, loaded = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 
     fun observeSub(id: Long): Flow<Subscription?> = a.dao.observe(id)
@@ -191,6 +196,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         a.processor.skip(sub.id)
         toast("已跳过本期")
     }
+
+    // ---- 试用 / 预退订 / 闲置 ----
+    fun convertTrial(sub: Subscription) = viewModelScope.launch {
+        a.processor.convertTrial(sub.id)
+        Scheduler.runAll(a)
+    }
+    fun cancelTrial(sub: Subscription) = viewModelScope.launch {
+        a.processor.cancelTrial(sub.id)
+        Scheduler.runAll(a)
+    }
+    fun markUsed(sub: Subscription) = viewModelScope.launch { a.processor.markUsed(sub.id) }
+
+    fun setMonthlyBudget(v: Double) = viewModelScope.launch { a.settings.setMonthlyBudget(v) }
 
     fun setPeriod(p: SummaryPeriod) = viewModelScope.launch { a.settings.setPeriod(p) }
     fun setCurrency(c: String) = viewModelScope.launch { a.settings.setCurrency(c) }
