@@ -93,14 +93,20 @@ class BootReceiver : BroadcastReceiver() {
 
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_CONFIRM) return
         val id = intent.getLongExtra(EXTRA_ID, -1)
         if (id < 0) return
-        async { App.get(context).processor.confirmPaid(id) }
+        when (intent.action) {
+            ACTION_CONFIRM -> async { App.get(context).processor.confirmPaid(id) }
+            // ★试用强提醒两个直达按钮：转付费 / 取消试用
+            ACTION_TRIAL_CONVERT -> async { App.get(context).processor.convertTrial(id) }
+            ACTION_TRIAL_CANCEL -> async { App.get(context).processor.cancelTrial(id) }
+        }
     }
 
     companion object {
         const val ACTION_CONFIRM = "com.xixi.subscription.CONFIRM_PAID"
+        const val ACTION_TRIAL_CONVERT = "com.xixi.subscription.TRIAL_CONVERT"
+        const val ACTION_TRIAL_CANCEL = "com.xixi.subscription.TRIAL_CANCEL"
         const val EXTRA_ID = "id"
     }
 }
