@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.xixi.subscription.App
 import com.xixi.subscription.data.AppSettings
+import com.xixi.subscription.data.Asset
 import com.xixi.subscription.data.PaymentRecord
 import com.xixi.subscription.data.RateTable
 import com.xixi.subscription.data.SortOrder
@@ -28,6 +29,7 @@ data class UiState(
     val settings: AppSettings = AppSettings(),
     val rates: RateTable = RateTable(emptyMap(), 0),
     val payments: List<PaymentRecord> = emptyList(),
+    val assets: List<Asset> = emptyList(),
     val loaded: Boolean = false,
 ) {
     val active get() = subs.filter { it.active }
@@ -80,8 +82,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages = _messages.asSharedFlow()
 
-    val state: StateFlow<UiState> = combine(a.dao.observeAll(), a.settings.flow, a.rates.table, a.dao.observeAllPayments()) { subs, s, r, pay ->
-        UiState(subs, s, r, pay, loaded = true)
+    val state: StateFlow<UiState> = combine(a.dao.observeAll(), a.settings.flow, a.rates.table, a.dao.observeAllPayments(), a.dao.observeAssets()) { subs, s, r, pay, assets ->
+        UiState(subs, s, r, pay, assets, loaded = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 
     fun observeSub(id: Long): Flow<Subscription?> = a.dao.observe(id)
@@ -102,6 +104,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         a.dao.upsert(if (s.id == 0L) s.copy(sortIndex = a.dao.maxSortIndex() + 1) else s)
         Scheduler.runAll(a)
         onDone()
+    }
+
+    // ---- 资产 ----
+    fun saveAsset(asset: Asset, onDone: () -> Unit = {}) = viewModelScope.launch {
+        a.dao.upsertAsset(asset.copy(updatedAt = System.currentTimeMillis()))
+        onDone()
+    }
+
+    fun deleteAsset(asset: Asset) = viewModelScope.launch {
+        a.dao.deleteAsset(asset)
+        toast("已删除「${asset.name}」")
     }
 
     fun delete(sub: Subscription) = viewModelScope.launch {
