@@ -17,6 +17,25 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SubscriptionDao {
+    // ---- 资产（DB v11）----
+    @Query("SELECT * FROM assets ORDER BY value DESC")
+    fun observeAssets(): Flow<List<Asset>>
+
+    @Query("SELECT * FROM assets")
+    suspend fun getAllAssets(): List<Asset>
+
+    @Upsert
+    suspend fun upsertAsset(a: Asset): Long
+
+    @Delete
+    suspend fun deleteAsset(a: Asset)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAssets(list: List<Asset>)
+
+    @Query("DELETE FROM assets")
+    suspend fun deleteAllAssets()
+
     @Query("SELECT * FROM subscriptions ORDER BY active DESC, nextBillingDay ASC")
     fun observeAll(): Flow<List<Subscription>>
 
@@ -93,11 +112,13 @@ interface SubscriptionDao {
     suspend fun maxSortIndex(): Int
 
     @Transaction
-    suspend fun replaceAll(subs: List<Subscription>, payments: List<PaymentRecord>, topUps: List<TopUp> = emptyList()) {
+    suspend fun replaceAll(subs: List<Subscription>, payments: List<PaymentRecord>, topUps: List<TopUp> = emptyList(), assets: List<Asset> = emptyList()) {
         deleteAll() // payments / topups cascade
+        deleteAllAssets()
         insertAll(subs)
         insertPayments(payments)
         insertTopUps(topUps)
+        insertAssets(assets)
     }
 
     // ---- 余额付款（移植自 PR #3）----
@@ -157,15 +178,29 @@ interface SubscriptionDao {
 /** 余额按分保存，避免 0.1 + 0.2 这类浮点尾巴 */
 fun roundMoney(v: Double): Double = java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP).toDouble()
 
-@Database(entities = [Subscription::class, PaymentRecord::class, TopUp::class], version = 10, exportSchema = false)
+@Database(entities = [Subscription::class, PaymentRecord::class, TopUp::class, Asset::class], version = 11, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): SubscriptionDao
 
     companion object {
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "subnook.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_9, MIGRATION_8_9, MIGRATION_9_10)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_9, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .build()
+
+        /** v11：个人资产表（记录拥有物品的价值） */
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL DEFAULT 'DIGITAL', `value` REAL NOT NULL, `currency` TEXT NOT NULL DEFAULT 'CNY', " +
+                        "`purchasePrice` REAL NOT NULL DEFAULT 0, `iconType` TEXT NOT NULL, `iconValue` TEXT NOT NULL, " +
+                        "`color` INTEGER NOT NULL DEFAULT -11581723, `note` TEXT NOT NULL DEFAULT '', " +
+                        "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_assets_category` ON `assets` (`category`)")
+            }
+        }
 
         /** v10：免费试用结束日、试用提醒日、预退订、最近使用日 */
         private val MIGRATION_9_10 = object : Migration(9, 10) {
