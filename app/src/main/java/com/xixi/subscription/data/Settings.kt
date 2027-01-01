@@ -2,6 +2,7 @@ package com.xixi.subscription.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -45,6 +46,8 @@ data class AppSettings(
     val customCategories: List<String> = emptyList(),
     /** 用户自己加的付款方式（选「其他」时填的名称，确认后加入），订阅里存成 OTHER + payMethodNote */
     val customPayMethods: List<String> = emptyList(),
+    /** 月预算（显示币种）；0 = 未设置，超了首页变红提醒 */
+    val monthlyBudget: Double = 0.0,
 ) {
     val sortAscending: Boolean get() = sortAsc ?: sort.defaultAsc
 }
@@ -63,6 +66,7 @@ class SettingsRepository(private val context: Context) {
         /** 用户自己加的分类，一行一个 */
         val customCategories = stringPreferencesKey("custom_categories")
         val customPayMethods = stringPreferencesKey("custom_pay_methods")
+        val monthlyBudget = doublePreferencesKey("monthly_budget")
     }
 
     val flow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -76,6 +80,7 @@ class SettingsRepository(private val context: Context) {
             theme = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             customCategories = parseCategories(p[K.customCategories]),
             customPayMethods = parseCategories(p[K.customPayMethods]),
+            monthlyBudget = p[K.monthlyBudget] ?: 0.0,
         )
     }
 
@@ -103,6 +108,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun get(): AppSettings = flow.first()
+    suspend fun setMonthlyBudget(v: Double) = context.dataStore.edit { it[K.monthlyBudget] = v.coerceAtLeast(0.0) }
 
     suspend fun setCurrency(c: String) = context.dataStore.edit { it[K.currency] = c }
     suspend fun setNotifyTime(h: Int, m: Int) = context.dataStore.edit { it[K.hour] = h; it[K.minute] = m }
@@ -119,6 +125,7 @@ class SettingsRepository(private val context: Context) {
         it[K.theme] = s.theme.name
         it[K.customCategories] = s.customCategories.joinToString(SEP)
         it[K.customPayMethods] = s.customPayMethods.joinToString(SEP)
+        it[K.monthlyBudget] = s.monthlyBudget.coerceAtLeast(0.0)
     }
 }
 
