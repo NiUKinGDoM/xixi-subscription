@@ -19,25 +19,32 @@ android {
         // ★四段式版本号（与待办 app 完全同款规则）：只改 vc 一行，版本名自动算
         //   每段 0~10（满 10 进位）：第四段=vc%11，第三段=(vc/11)%11，第二段=(vc/121)%11
         //   vc=1 → 1.0.0.1；待办 vc=54 → 1.0.4.10
-        val vc = 19
+        val vc = 20
         versionCode = vc
         versionName = "1.${(vc / 121) % 11}.${(vc / 11) % 11}.${vc % 11}"
         ksp { arg("room.schemaLocation", "$projectDir/schemas") }
     }
 
     signingConfigs {
+        // ★签名找不到直接报错停止打包，绝不静默退回 debug 签名（避免发出无法覆盖安装的假正式版）
         val propsFile = rootProject.file("keystore.properties")
-        if (propsFile.exists()) {
-            val props = Properties().apply { propsFile.inputStream().use { load(it) } }
-            val ks = rootProject.file(props.getProperty("storeFile", "keystore/release.jks"))
-            if (ks.exists()) {
-                create("release") {
-                    storeFile = ks
-                    storePassword = props.getProperty("storePassword")
-                    keyAlias = props.getProperty("keyAlias")
-                    keyPassword = props.getProperty("keyPassword")
-                }
-            }
+        if (!propsFile.exists()) {
+            throw GradleException("找不到 keystore.properties：请按 keystore.properties.example 配置正式签名后再打包，已停止构建")
+        }
+        val props = Properties().apply { propsFile.inputStream().use { load(it) } }
+        val ksPath = props.getProperty("storeFile") ?: throw GradleException("keystore.properties 缺少 storeFile，已停止构建")
+        val ks = rootProject.file(ksPath)
+        if (!ks.exists()) {
+            throw GradleException("找不到签名文件 ${ks.absolutePath}：已停止构建，不会退回 debug 签名")
+        }
+        create("release") {
+            storeFile = ks
+            storePassword = props.getProperty("storePassword")
+                ?: throw GradleException("keystore.properties 缺少 storePassword，已停止构建")
+            keyAlias = props.getProperty("keyAlias")
+                ?: throw GradleException("keystore.properties 缺少 keyAlias，已停止构建")
+            keyPassword = props.getProperty("keyPassword")
+                ?: throw GradleException("keystore.properties 缺少 keyPassword，已停止构建")
         }
     }
 
@@ -50,7 +57,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -88,8 +95,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // ★液态玻璃：Kyant0/backdrop 2.0.2（与待办/徒步小记同款，AGSL 折射 + 色散）
-    implementation("io.github.kyant0:backdrop:2.0.2")
     // ★★液态玻璃底栏底座（2026-12-28 照《底栏液态玻璃移植指南-订阅管家》引入，与待办 v1.0.5.7 同款）：
     //   Miuix blur + material（prism_ui / FlSpeak 同源渲染管线），底栏/开关/透镜用
     implementation("top.yukonga.miuix.kmp:miuix-blur:0.9.5-rc06")
