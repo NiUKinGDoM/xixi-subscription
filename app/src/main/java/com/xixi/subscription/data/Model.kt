@@ -160,6 +160,15 @@ data class Subscription(
     // ---- DB v9 新增（v8 被 1.3.0 build 25 用过，跳过）----
     /** 订阅的第一笔账单日（epochDay），推算以前的账单时不会早于这天；null = 没填，按周期一直往前推。分期用 instStartDay */
     val firstBillingDay: Long? = null,
+    // ---- DB v10 新增：试用 / 预退订 / 闲置 ----
+    /** 免费试用结束日 (epochDay)，null = 非试用订阅 */
+    val trialEndDay: Long? = null,
+    /** 试用强提醒最后发送日（结束前 3 天 / 1 天，每天最多一次） */
+    val trialNotifiedDay: Long? = null,
+    /** 预退订（到期不续）：到期前提醒去平台关自动续费，到期后自动归档 */
+    @ColumnInfo(defaultValue = "0") val pendingCancel: Boolean = false,
+    /** 最近一次标记「用过」的日期 (epochDay)，null = 按创建日算 */
+    val lastUsedDay: Long? = null,
 ) {
     val isInstallment: Boolean get() = kind == SubKind.INSTALLMENT
 
