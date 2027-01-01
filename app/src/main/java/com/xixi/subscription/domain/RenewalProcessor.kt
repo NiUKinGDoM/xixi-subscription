@@ -5,17 +5,21 @@ import com.xixi.subscription.data.SettingsRepository
 import com.xixi.subscription.data.Subscription
 import com.xixi.subscription.data.SubscriptionDao
 import com.xixi.subscription.notify.Notifier
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
  * 每日处理：
- * 1. 自动续费的订阅，账单日已过 -> 记一笔付款并滚动到下一个账单日
- * 2. 手动付款的订阅，保持不动，等待用户确认
- * 3. 发送"即将扣款/逾期未付"通知
+ * 1. 试用中：不自动扣款，结束前 3 天 / 1 天强提醒「取消还是转付费」
+ * 2. 预退订（到期不续）：到期前提醒去平台关自动续费，到期后自动归档不删记录
+ * 3. 自动续费的订阅，账单日已过 -> 记一笔付款并滚动到下一个账单日
+ * 4. 手动付款的订阅，保持不动，等待用户确认
+ * 5. 发送"即将扣款/逾期未付"通知；每次记账和上期比涨了就提示「XX从15涨到18」
  */
 class RenewalProcessor(
     private val dao: SubscriptionDao,
@@ -24,20 +28,90 @@ class RenewalProcessor(
 ) {
     private val mutex = Mutex()
 
+    /** 前台涨价/试用结果提示（由 App.onCreate 注入，走主线程 AppToast） */
+    var onPriceUp: ((String) -> Unit)? = null
+
+    data class PriceAlert(val sub: Subscription, val from: Double, val to: Double)
+
     suspend fun run(now: LocalDateTime = LocalDateTime.now()) = mutex.withLock {
         val today = now.toLocalDate()
         val s = settings.get()
         val notifyTimeReached = now.toLocalTime() >= LocalTime.of(s.notifyHour, s.notifyMinute)
+        val alerts = mutableListOf<PriceAlert>()
         for (orig in dao.getAll()) {
             if (!orig.active) continue
-            var sub = Installments.normalize(rollAutoRenew(orig, today))
+            var sub = orig
+
+            // ① 免费试用：只提醒决定，不扣款、不发扣款提醒
+            if (Features.isTrial(sub, today)) {
+                val left = Features.trialDaysLeft(sub, today) ?: 0L
+                if (Features.shouldTrialRemind(sub, today, notifyTimeReached) ||
+                    (left <= 0L && sub.trialNotifiedDay != today.toEpochDay())
+                ) {
+                    notifier.trialDecision(sub, left)
+                    sub = sub.copy(trialNotifiedDay = today.toEpochDay())
+                }
+                if (sub != orig) dao.upsert(sub)
+                continue
+            }
+
+            // ② 预退订已到期：自动归档，保留订阅与全部付款记录
+            val archived = Features.archiveIfCancelDue(sub, today)
+            if (archived != null) {
+                dao.upsert(archived)
+                notifier.cancel(sub.id)
+                continue
+            }
+
+            // ③ 预退订未到期：提醒去平台关自动续费，而不是提醒付款
+            if (Features.shouldPendingCancelRemind(sub, today, notifyTimeReached)) {
+                notifier.pendingCancel(sub, today)
+                if (sub.remindedForDay != today.toEpochDay()) {
+                    sub = sub.copy(remindedForDay = today.toEpochDay())
+                    dao.upsert(sub)
+                }
+                continue
+            }
+
+            sub = Installments.normalize(rollAutoRenew(sub, today, alerts))
             // 分期还完最后一期会被停用，不再提醒
             if (sub.active) sub = remind(sub, today, notifyTimeReached)
             if (sub != orig) dao.upsert(sub)
         }
+        emitPriceAlerts(alerts)
     }
 
-    private suspend fun rollAutoRenew(sub: Subscription, today: LocalDate): Subscription {
+    /** 记账并检测涨价（与上期普通付款金额相比） */
+    private suspend fun recordPayment(
+        sub: Subscription,
+        billingDay: Long,
+        amount: Double,
+        auto: Boolean,
+        term: Int?,
+        balanceUsed: Double,
+        alerts: MutableList<PriceAlert>,
+    ) {
+        val prev = dao.lastPayment(sub.id)
+        dao.insertPayment(
+            PaymentRecord(
+                subscriptionId = sub.id, billingDay = billingDay, amount = amount, currency = sub.currency,
+                auto = auto, term = term, balanceUsed = balanceUsed,
+            ),
+        )
+        if (prev != null && prev.currency == sub.currency && amount > prev.amount + 0.005) {
+            alerts += PriceAlert(sub, prev.amount, amount)
+        }
+    }
+
+    private suspend fun emitPriceAlerts(alerts: List<PriceAlert>) {
+        alerts.forEach { a ->
+            notifier.priceUp(a.sub, a.from, a.to)
+            val text = Features.priceIncreaseText(a.sub.name, a.from, a.to, a.sub.currency)
+            withContext(Dispatchers.Main) { onPriceUp?.invoke(text) }
+        }
+    }
+
+    private suspend fun rollAutoRenew(sub: Subscription, today: LocalDate, alerts: MutableList<PriceAlert>): Subscription {
         if (!sub.autoRenew) return sub
         var next = LocalDate.ofEpochDay(sub.nextBillingDay)
         var guard = 0
@@ -49,12 +123,7 @@ class RenewalProcessor(
             // 余额付款：余额不够就扣不了款，停在这一期（变成逾期，提醒充值后手动确认），不假装已付
             if (Balance.usesBalance(sub) && !Balance.canPay(sub, amount, balance)) break
             val used = Balance.deduction(sub, amount, balance)
-            dao.insertPayment(
-                PaymentRecord(
-                    subscriptionId = sub.id, billingDay = next.toEpochDay(), amount = amount, currency = sub.currency,
-                    auto = true, term = termOf(sub, next), balanceUsed = used,
-                ),
-            )
+            recordPayment(sub, next.toEpochDay(), amount, true, termOf(sub, next), used, alerts)
             balance = com.xixi.subscription.data.roundMoney(balance - used)
             next = Billing.next(sub, next)
         }
@@ -85,7 +154,8 @@ class RenewalProcessor(
     companion object {
         /** 从账单日前 N 天开始，到账单日当天，每天到点提醒一次（remindedForDay 记录最后一次提醒的日期） */
         fun shouldRemind(sub: Subscription, today: LocalDate, timeReached: Boolean): Boolean {
-            if (!sub.active || !sub.remindEnabled || !timeReached) return false
+            if (!sub.active || !sub.remindEnabled || !timeReached || sub.pendingCancel) return false
+            if (sub.trialEndDay != null) return false
             if (sub.remindedForDay == today.toEpochDay()) return false
             val due = LocalDate.ofEpochDay(sub.nextBillingDay)
             return today >= due.minusDays(sub.remindDaysBefore.toLong()) && today <= due
@@ -98,16 +168,12 @@ class RenewalProcessor(
      */
     suspend fun confirmPaid(id: Long): Double = mutex.withLock {
         val sub = dao.get(id) ?: return@withLock 0.0
-        if (Installments.isFinished(sub)) return@withLock 0.0
+        if (Installments.isFinished(sub) || sub.pendingCancel || Features.isTrial(sub)) return@withLock 0.0
         val due = LocalDate.ofEpochDay(sub.nextBillingDay)
         val amount = Billing.amountOn(sub, due)
         val used = Balance.deduction(sub, amount)
-        dao.insertPayment(
-            PaymentRecord(
-                subscriptionId = sub.id, billingDay = sub.nextBillingDay, amount = amount, currency = sub.currency,
-                auto = false, term = termOf(sub, due), balanceUsed = used,
-            ),
-        )
+        val alerts = mutableListOf<PriceAlert>()
+        recordPayment(sub, sub.nextBillingDay, amount, false, termOf(sub, due), used, alerts)
         val next = Billing.next(sub)
         dao.upsert(
             Installments.normalize(
@@ -115,7 +181,35 @@ class RenewalProcessor(
             ),
         )
         notifier.cancel(sub.id)
+        emitPriceAlerts(alerts)
         if (Balance.usesBalance(sub)) com.xixi.subscription.data.roundMoney(amount - used) else 0.0
+    }
+
+    /** 试用通知直达按钮「转付费」：自动变普通订阅 */
+    suspend fun convertTrial(id: Long) = mutex.withLock {
+        val sub = dao.get(id) ?: return@withLock
+        val next = Features.convertTrialToPaid(sub)
+        dao.upsert(next)
+        notifier.cancel(id)
+        val text = "「${sub.name}」已转为付费订阅"
+        withContext(Dispatchers.Main) { onPriceUp?.invoke(text) }
+    }
+
+    /** 试用通知直达按钮「取消试用」：归档，不删记录 */
+    suspend fun cancelTrial(id: Long) = mutex.withLock {
+        val sub = dao.get(id) ?: return@withLock
+        dao.upsert(Features.cancelTrial(sub))
+        notifier.cancel(id)
+        val text = "已取消「${sub.name}」的免费试用"
+        withContext(Dispatchers.Main) { onPriceUp?.invoke(text) }
+    }
+
+    /** 标记今天用过（闲置检测） */
+    suspend fun markUsed(id: Long, today: LocalDate = LocalDate.now()) = mutex.withLock {
+        val sub = dao.get(id) ?: return@withLock
+        if (sub.lastUsedDay == today.toEpochDay()) return@withLock
+        dao.upsert(sub.copy(lastUsedDay = today.toEpochDay()))
+        withContext(Dispatchers.Main) { onPriceUp?.invoke("已记录「${sub.name}」今天使用过") }
     }
 
     // ---- 余额：和每日处理用同一把锁，避免后台扣款和充值同时改余额时互相覆盖 ----
