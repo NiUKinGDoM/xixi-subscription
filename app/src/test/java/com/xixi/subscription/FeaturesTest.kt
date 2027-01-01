@@ -1,6 +1,8 @@
 package com.xixi.subscription
 
 import com.xixi.subscription.data.AppSettings
+import com.xixi.subscription.data.Asset
+import com.xixi.subscription.data.AssetCategory
 import com.xixi.subscription.data.BackupCodec
 import com.xixi.subscription.data.BackupFile
 import com.xixi.subscription.data.PaymentRecord
@@ -117,9 +119,12 @@ class FeaturesTest {
     @Test
     fun backup_roundTripsNewFields_andAcceptsOldJson() {
         val s = sub(trialEnd = today.plusDays(5).toEpochDay(), pendingCancel = true, lastUsed = today.minusDays(3).toEpochDay())
-        val data = BackupFile(settings = AppSettings(monthlyBudget = 250.0), subscriptions = listOf(s))
+        val asset = Asset(name = "MacBook", category = AssetCategory.DIGITAL, value = 9800.0, currency = "CNY")
+        val data = BackupFile(settings = AppSettings(monthlyBudget = 250.0), subscriptions = listOf(s), assets = listOf(asset))
         val back = BackupCodec.decode(BackupCodec.encode(data))
         assertEquals(250.0, back.settings.monthlyBudget, 0.001)
+        assertEquals("MacBook", back.assets.single().name)
+        assertEquals(9800.0, back.assets.single().value, 0.001)
         assertEquals(s.trialEndDay, back.subscriptions.single().trialEndDay)
         assertTrue(back.subscriptions.single().pendingCancel)
         assertEquals(s.lastUsedDay, back.subscriptions.single().lastUsedDay)
