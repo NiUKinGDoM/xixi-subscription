@@ -248,3 +248,35 @@ data class Preset(
 ) {
     val color: Int get() = colorLong.toInt()
 }
+
+/** 资产分类（与 Category 同一套设计语言：中文短标签） */
+enum class AssetCategory(val label: String) {
+    DIGITAL("数码设备"),
+    PRECIOUS("贵金属"),
+    HOME("家居家电"),
+    VEHICLE("车辆出行"),
+    COLLECTIBLE("收藏品"),
+    CASH("现金存款"),
+    OTHER("其他"),
+}
+
+/** 个人资产：记录现在拥有东西的价值（DB v11 新增） */
+@Serializable
+@Entity(tableName = "assets", indices = [Index("category")])
+data class Asset(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(defaultValue = "DIGITAL") val category: AssetCategory = AssetCategory.DIGITAL,
+    /** 当前估值 */
+    val value: Double,
+    /** 估值币种 */
+    @ColumnInfo(defaultValue = "CNY") val currency: String = "CNY",
+    /** 购入价（0 = 未填，用于显示涨跌） */
+    @ColumnInfo(defaultValue = "0") val purchasePrice: Double = 0.0,
+    val iconType: IconType = IconType.MATERIAL,
+    val iconValue: String = "",
+    @ColumnInfo(defaultValue = "-11581723") val color: Int = 0xFF4F46E5.toInt(),
+    @ColumnInfo(defaultValue = "") val note: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+)
