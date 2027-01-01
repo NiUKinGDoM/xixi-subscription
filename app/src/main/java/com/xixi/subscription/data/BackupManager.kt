@@ -14,7 +14,8 @@ import kotlinx.serialization.json.Json
  * 备份文件格式。
  * - version 1：1.0 ~ 1.2 导出的备份；
  * - version 2：1.3 起，订阅里多了分期字段（kind / inst*），付款记录多了 term / prepay / undo / balanceUsed，订阅多了 balance，新增 topUps。
- * 新增字段一律带默认值：旧备份缺这些字段时按默认值（普通订阅）导入。
+ * - version 3：v1.0.1.10 起，新增试用/预退订/最近使用日、月预算与 assets（个人资产）。
+ * 新增字段一律带默认值：旧备份缺这些字段时按默认值导入；云端备份 / 自动备份 / 本地备份共用本格式，全部覆盖。
  */
 @Serializable
 data class BackupFile(
@@ -28,13 +29,15 @@ data class BackupFile(
     val icons: Map<String, String> = emptyMap(),
     /** 余额充值记录（1.3 起；旧备份没有这一项） */
     val topUps: List<TopUp> = emptyList(),
+    /** 个人资产（v1.0.1.10 起；旧备份没有这一项） */
+    val assets: List<Asset> = emptyList(),
 )
 
 data class ImportResult(val subs: Int, val payments: Int)
 
 /** 备份 JSON 的编码 / 解码（不依赖 Android，单元测试里直接用） */
 object BackupCodec {
-    const val VERSION = 2
+    const val VERSION = 3
 
     /** 能识别的备份来源：当前名称 + 改名前的旧名称 */
     private val APP_IDS = setOf("Subnook", "Sub" + "Keeper")
@@ -82,6 +85,7 @@ class BackupManager(private val context: Context) {
             payments = app.dao.getAllPayments().sortedBy { it.id },
             icons = icons.toSortedMap(),
             topUps = app.dao.getAllTopUps().sortedBy { it.id },
+            assets = app.dao.getAllAssets().sortedBy { it.id },
         )
     }
 
@@ -107,7 +111,7 @@ class BackupManager(private val context: Context) {
         }
         // 充值记录必须对应存在的订阅（外键），手工改过的备份里可能有孤儿记录
         val ids = data.subscriptions.map { it.id }.toSet()
-        app.dao.replaceAll(data.subscriptions, data.payments, data.topUps.filter { it.subscriptionId in ids })
+        app.dao.replaceAll(data.subscriptions, data.payments, data.topUps.filter { it.subscriptionId in ids }, data.assets)
         app.settings.replace(data.settings)
         ImportResult(data.subscriptions.size, data.payments.size)
     }
