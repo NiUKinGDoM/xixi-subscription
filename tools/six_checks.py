@@ -54,7 +54,7 @@ def check_design():
     hardcoded = 0
     emojis = []
     tiny_font = []
-    design_files = {"Design.kt", "Theme.kt", "LiquidGlass.kt", "LiquidChip.kt", "LiquidStatic.kt"}
+    design_files = {"Design.kt", "Theme.kt", "StaticGlass.kt"}
     for p in all_kt():
         code = strip_comments(io.open(p, encoding="utf-8").read())
         if os.path.basename(p) not in design_files:
