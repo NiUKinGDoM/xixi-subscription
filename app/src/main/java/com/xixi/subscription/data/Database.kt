@@ -53,6 +53,10 @@ interface SubscriptionDao {
     @Query("SELECT * FROM payments WHERE subscriptionId = :subId ORDER BY billingDay DESC")
     fun observePayments(subId: Long): Flow<List<PaymentRecord>>
 
+    /** 该订阅最近一期普通付款（涨价检测用，排除提前还款） */
+    @Query("SELECT * FROM payments WHERE subscriptionId = :subId AND prepay = 0 ORDER BY billingDay DESC, id DESC LIMIT 1")
+    suspend fun lastPayment(subId: Long): PaymentRecord?
+
     @Query("SELECT * FROM payments WHERE billingDay BETWEEN :from AND :to")
     fun observePaymentsBetween(from: Long, to: Long): Flow<List<PaymentRecord>>
 
@@ -153,15 +157,25 @@ interface SubscriptionDao {
 /** 余额按分保存，避免 0.1 + 0.2 这类浮点尾巴 */
 fun roundMoney(v: Double): Double = java.math.BigDecimal.valueOf(v).setScale(2, java.math.RoundingMode.HALF_UP).toDouble()
 
-@Database(entities = [Subscription::class, PaymentRecord::class, TopUp::class], version = 9, exportSchema = false)
+@Database(entities = [Subscription::class, PaymentRecord::class, TopUp::class], version = 10, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): SubscriptionDao
 
     companion object {
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "subnook.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_9, MIGRATION_8_9)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_9, MIGRATION_8_9, MIGRATION_9_10)
                 .build()
+
+        /** v10：免费试用结束日、试用提醒日、预退订、最近使用日 */
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE subscriptions ADD COLUMN trialEndDay INTEGER")
+                db.execSQL("ALTER TABLE subscriptions ADD COLUMN trialNotifiedDay INTEGER")
+                db.execSQL("ALTER TABLE subscriptions ADD COLUMN pendingCancel INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE subscriptions ADD COLUMN lastUsedDay INTEGER")
+            }
+        }
 
         /** v9：订阅的起始账单日（可空）。v8 被 1.3.0 build 25 用过（instShortFirst），所以正式版从 v7 直接跳到 v9 */
         private val MIGRATION_7_9 = object : Migration(7, 9) {
