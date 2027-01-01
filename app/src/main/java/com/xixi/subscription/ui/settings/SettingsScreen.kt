@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -168,8 +169,6 @@ fun SettingsScreen(vm: MainViewModel) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text("震动反馈", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(2.dp))
-                    Text("点按、底栏长按拖动时轻震", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(10.dp))
                 com.xixi.subscription.ui.components.GlassSwitch(hapticOn, { setHaptic(it) })
@@ -192,6 +191,44 @@ fun SettingsScreen(vm: MainViewModel) {
             val rateText = if (st.rates.updatedAt == 0L) "内置参考汇率" else
                 "更新于 " + Instant.ofEpochMilli(st.rates.updatedAt).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("M月d日 HH:mm"))
             Item(Icons.Rounded.Sync, Color(0xFF0EA5E9), "立即更新汇率", rateText) { vm.refreshRates() }
+        }
+
+        Group("月预算") {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                var budgetInput by remember {
+                    mutableStateOf(
+                        if (st.settings.monthlyBudget > 0.0)
+                            (kotlin.math.round(st.settings.monthlyBudget * 100) / 100.0).toBigDecimal().stripTrailingZeros().toPlainString()
+                        else "",
+                    )
+                }
+                androidx.compose.runtime.LaunchedEffect(st.settings.monthlyBudget) {
+                    val expected = if (st.settings.monthlyBudget > 0.0)
+                        (kotlin.math.round(st.settings.monthlyBudget * 100) / 100.0).toBigDecimal().stripTrailingZeros().toPlainString()
+                    else ""
+                    if (expected != budgetInput) budgetInput = expected
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.xixi.subscription.ui.GlassTextField(
+                        budgetInput,
+                        { v -> budgetInput = v.filter { c -> c.isDigit() || c == '.' } },
+                        "月预算（${Currencies.name(st.settings.displayCurrency)}）",
+                        modifier = Modifier.weight(1f),
+                        numeric = true,
+                    )
+                    Box(Modifier.width(96.dp)) {
+                        com.xixi.subscription.ui.components.GlassButton(
+                            "保存",
+                            {
+                                val v = budgetInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                                vm.setMonthlyBudget(v)
+                                vm.toast(if (v > 0.0) "月预算已设为 ${Currencies.format(v, st.settings.displayCurrency)}" else "已取消月预算")
+                            },
+                            primary = true,
+                        )
+                    }
+                }
+            }
         }
 
         Group("提醒") {
