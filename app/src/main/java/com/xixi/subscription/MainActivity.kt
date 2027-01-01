@@ -12,9 +12,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Settings
@@ -55,13 +57,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.xixi.subscription.ui.MainViewModel
+import com.xixi.subscription.ui.assets.AssetsScreen
+import com.xixi.subscription.ui.assets.AssetEditScreen
 import com.xixi.subscription.ui.calendar.CalendarScreen
 import com.xixi.subscription.ui.edit.EditScreen
 import com.xixi.subscription.ui.edit.PresetPickerScreen
 import com.xixi.subscription.ui.home.HomeScreen
 import com.xixi.subscription.ui.settings.SettingsScreen
 import com.xixi.subscription.ui.theme.SubnookTheme
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -150,26 +153,21 @@ class MainActivity : ComponentActivity() {
                 // ★液态玻璃采样源（待办同款结构）：
                 //   LiquidBackdropHost 只录「背景 + 页面内容」；底栏是它的**兄弟**画在外面，
                 //   这样底栏玻璃采样的是内容层，不会采样到自己和底栏 ⇒ 杜绝自采样递归闪退。
-                val contentBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
                 // ★★Miuix 底栏采样源（指南 3.1）：与待办同款 rememberLayerBackdrop，录「背景 + 页面内容」，不含底栏/弹窗
                 val miuixContentBackdrop = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop()
                 val nav = rememberNavController()
-                // ★徒步小记同款：弹窗打开时给采样源整体做真 GPU 模糊（弹窗在独立 Popup 窗口，不会被糊）
-                val overlayCount = com.xixi.subscription.ui.OverlayOpen.count.intValue
-                val blurTarget = if (overlayCount > 0 && com.xixi.subscription.ui.liquid.LiquidGlass.gpuEffectsUsable) 16f else 0f
-                val bgBlur by animateFloatAsState(targetValue = blurTarget, animationSpec = tween(200), label = "overlayBgBlur")
+                // ★2027-01-01 修复「弹窗一弹出整个页面就糊掉」：
+                //   旧版给整个内容层加 Modifier.blur(16.dp) 来模拟 Web backdrop-filter；
+                //   现已换 Miuix 玻璃管线 + 弹窗独立 Popup 窗口，整页模糊只会把内容糊成一片，
+                //   且让底栏采样源失真。内容层保持清晰，由弹窗自身的玻璃材质与轻遮罩承担层次。
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.xixi.subscription.ui.liquid.LocalContentBackdrop provides contentBackdrop,
-                    com.xixi.subscription.ui.liquid.LocalLiquidBackdrop provides contentBackdrop,
                     com.xixi.subscription.ui.liquid.miuix.LocalMiuixContentBackdrop provides miuixContentBackdrop,
                 ) {
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                        com.xixi.subscription.ui.liquid.LiquidBackdropHost(
-                            state = contentBackdrop,
-                            modifier = Modifier.fillMaxSize()
-                                .let { m -> if (bgBlur > 0.05f) m.blur(bgBlur.dp) else m }
-                                // ★唯一采样源：背景 + 页面内容录进 miuix 层（底栏是其兄弟节点，不会自采样）
-                                .layerBackdrop(miuixContentBackdrop),
+                        // ★唯一采样源：背景 + 页面内容录进 miuix 层（底栏/弹窗是其兄弟节点，不会自采样）
+                        com.xixi.subscription.ui.liquid.miuix.MiuixBackdropHost(
+                            state = miuixContentBackdrop,
+                            modifier = Modifier.fillMaxSize(),
                         ) {
                             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                                 com.xixi.subscription.ui.SubscriptionBackground()
@@ -216,12 +214,15 @@ class MainActivity : ComponentActivity() {
 private val tabs = listOf(
     NavItem("home", "订阅", Icons.Outlined.Layers, Icons.Rounded.Layers),
     NavItem("calendar", "日历", Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth),
+    NavItem("assets", "资产", Icons.Outlined.AccountBalanceWallet, Icons.Rounded.AccountBalanceWallet),
     NavItem("settings", "设置", Icons.Outlined.Settings, Icons.Rounded.Settings),
 )
 
 object Routes {
     const val PRESETS = "presets"
     const val STATS = "stats"
+    const val ASSETS = "assets"
+    fun assetEdit(id: Long = 0) = "asset_edit?id=$id"
     fun edit(id: Long = 0, preset: String? = null, name: String? = null, installment: Boolean = false) =
         "edit?id=$id&preset=${preset ?: ""}&name=${android.net.Uri.encode(name ?: "")}&inst=$installment"
 }
@@ -316,6 +317,26 @@ private fun AppContent(
                     )
                     StatusBarScrim()
                 }
+            }
+            composable(Routes.ASSETS) {
+                androidx.compose.foundation.layout.Box {
+                    AssetsScreen(
+                        vm,
+                        onAdd = { nav.navigate(Routes.assetEdit()) },
+                        onOpen = { nav.navigate(Routes.assetEdit(it)) },
+                    )
+                    StatusBarScrim()
+                }
+            }
+            composable(
+                "asset_edit?id={id}",
+                arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = 0L }),
+            ) { entry ->
+                AssetEditScreen(
+                    vm = vm,
+                    id = entry.arguments?.getLong("id") ?: 0L,
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable("calendar") {
                 androidx.compose.foundation.layout.Box {
