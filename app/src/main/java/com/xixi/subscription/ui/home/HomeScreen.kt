@@ -299,7 +299,10 @@ fun HomeScreen(
     val today = LocalDate.now()
     val cur = st.settings.displayCurrency
     // 3 天内到期（含已逾期）的都进「待付款」，不分自动/手动——Google 等可能提前扣款
-    val pending = st.active.filter { Billing.isPayable(it, today) }.sortedBy { it.nextBillingDay }
+    // 试用中不扣款、预退订不提醒付款 ⇒ 都不进「待付款」
+    val pending = st.active.filter {
+        Billing.isPayable(it, today) && !it.pendingCancel && com.xixi.subscription.domain.Features.trialDaysLeft(it, today) == null
+    }.sortedBy { it.nextBillingDay }
     val extra = LocalExtra.current
 
     // ---- 本月小计：按账单计划算整月（1 号到月底的所有账单，装 App 之前的也算），和统计页本月柱子一致 ----
@@ -420,6 +423,51 @@ fun HomeScreen(
         }
 
         item { HeroCard(st, onPeriod = vm::setPeriod, onCurrency = { pickCurrency = true }, onClick = onStats) }
+
+        // ★月预算：设了预算就显示本月已付进度，超了整条变红提醒
+        if (st.settings.monthlyBudget > 0.0) {
+            item {
+                val budget = st.settings.monthlyBudget
+                val paid = st.monthPaid()
+                val over = com.xixi.subscription.domain.Features.isOverBudget(paid, budget)
+                val tone = MaterialTheme.colorScheme.primary
+                SoftCard(
+                    Modifier.fillMaxWidth().border(
+                        1.dp,
+                        if (over) MaterialTheme.colorScheme.error.copy(alpha = 0.5f) else Color.Transparent,
+                        RoundedCornerShape(22.dp),
+                    ),
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (over) Icons.Rounded.ArrowUpward else Icons.Rounded.Payments,
+                                null, Modifier.size(16.dp),
+                                tint = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (over) "本月已超预算 ${Currencies.format(paid - budget, cur)}" else "月预算进度",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "${Currencies.format(paid, cur)} / ${Currencies.format(budget, cur)}",
+                                style = MaterialTheme.typography.labelMedium.merge(TabularNums),
+                                color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                            Box(
+                                Modifier.fillMaxWidth((paid / budget).toFloat().coerceIn(0f, 1f)).height(6.dp).clip(CircleShape)
+                                    .background(if (over) MaterialTheme.colorScheme.error else tone),
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         if (pending.isNotEmpty()) {
             item { SectionHeader("待付款", pending.size) }
@@ -830,11 +878,19 @@ private fun SubCard(s: Subscription, st: UiState, today: LocalDate, onClick: () 
                 }
                 Spacer(Modifier.height(7.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (s.active) {
-                        Pill(Billing.dueText(days), dueColor(days))
-                        BalancePill(s)
+                    if (!s.active) {
+                        Pill(if (s.pendingCancel) "已归档 · 预退订" else "已停用", MaterialTheme.colorScheme.outline)
                     } else {
-                        Pill("已停用", MaterialTheme.colorScheme.outline)
+                        val left = com.xixi.subscription.domain.Features.trialDaysLeft(s, today)
+                        when {
+                            left != null -> Pill(
+                                if (left >= 0) "试用中·剩${left}天" else "试用已结束",
+                                if (left >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            )
+                            s.pendingCancel -> Pill("已预退订", MaterialTheme.colorScheme.error)
+                            else -> Pill(Billing.dueText(days), dueColor(days))
+                        }
+                        BalancePill(s)
                     }
                 }
             }
@@ -843,6 +899,12 @@ private fun SubCard(s: Subscription, st: UiState, today: LocalDate, onClick: () 
                 AmountText(s.amount, s.currency)
                 Spacer(Modifier.height(2.dp))
                 Text(Billing.cycleText(s), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "年 " + Currencies.formatList(st.rates.convert(Billing.periodCost(s, SummaryPeriod.YEAR), s.currency, cur), cur),
+                    style = MaterialTheme.typography.labelSmall.merge(TabularNums),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+                )
                 if (s.currency != cur) {
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -916,6 +978,11 @@ private fun InstallmentCard(s: Subscription, st: UiState, today: LocalDate, onCl
                         Text(
                             "剩余 " + Currencies.formatList(sum.remainingAmount, s.currency),
                             style = MaterialTheme.typography.labelSmall.merge(TabularNums), color = cs.onSurfaceVariant.copy(alpha = 0.78f), maxLines = 1,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "年 " + Currencies.formatList(st.rates.convert(Billing.periodCost(s, SummaryPeriod.YEAR), s.currency, st.settings.displayCurrency), st.settings.displayCurrency),
+                            style = MaterialTheme.typography.labelSmall.merge(TabularNums), color = cs.onSurfaceVariant.copy(alpha = 0.78f),
                         )
                     }
                 }
