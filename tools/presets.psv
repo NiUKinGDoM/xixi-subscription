@@ -263,8 +263,6 @@ gomo|GOMO|TELECOM|#FF4D00|10|SGD|1|MONTH|CREDIT_CARD||sg:GOMO Singapore|gomo.sg|
 circles|Circles.Life|TELECOM|#E52E2E|20|SGD|1|MONTH|CREDIT_CARD||sg:Circles.Life|circles.life|SimCard
 holafly|Holafly eSIM|TELECOM|#FF3B6B|19|USD|1|MONTH|CREDIT_CARD||us:Holafly|holafly.com|SimCard
 nomad|Nomad eSIM|TELECOM|#000000|10|USD|1|MONTH|CREDIT_CARD||us:Nomad eSIM|getnomad.app|SimCard
-
-# ── 品牌图标大更新（2026-12-21）：手机厂商 + 数码品牌 + 补充运营商 ──
 huawei|华为|DIGITAL|C6362C|0|CNY|1|MONTH|ALIPAY|||huawei.com|PhoneAndroid
 samsung|三星|DIGITAL|1428A0|0|CNY|1|MONTH|ALIPAY|||samsung.com|PhoneAndroid
 xiaomi|小米|DIGITAL|FF6900|0|CNY|1|MONTH|ALIPAY|||xiaomi.com|PhoneAndroid
@@ -295,8 +293,6 @@ sonyplaystation|PlayStation|DIGITAL|00439C|0|CNY|1|MONTH|ALIPAY|||playstation.co
 orange|Orange|DIGITAL|FF7900|0|CNY|1|MONTH|ALIPAY|||orange.com|PhoneAndroid
 movistar|Movistar|DIGITAL|019DF4|0|CNY|1|MONTH|ALIPAY|||movistar.com|PhoneAndroid
 telefonica|Telefónica|DIGITAL|019DF4|0|CNY|1|MONTH|ALIPAY|||telefonica.com|PhoneAndroid
-
-# ── 补充：西材精铸 XPC + 常用应用（2026-12-21）──
 xpc|西材精铸 XPC|OTHER|0000D0|0|CNY|1|MONTH|ALIPAY||||PhoneAndroid
 wechat|微信|LIFE|07C160|0|CNY|1|MONTH|ALIPAY|||wechat.com|Chat
 alipay|支付宝|LIFE|1677FF|0|CNY|1|MONTH|ALIPAY|||alipay.com|PhoneAndroid
@@ -306,3 +302,94 @@ kuaishou|快手|LIFE|FF6600|0|CNY|1|MONTH|ALIPAY|||kuaishou.com|PhoneAndroid
 xiaohongshu|小红书|LIFE|FF2442|0|CNY|1|MONTH|ALIPAY|||xiaohongshu.com|PhotoCamera
 baidu|百度|LIFE|2932E1|0|CNY|1|MONTH|ALIPAY|||baidu.com|PhoneAndroid
 aliexpress|速卖通|LIFE|E43225|0|CNY|1|MONTH|ALIPAY|||aliexpress.com|ShoppingCart
+cn_jd|京东|SHOPPING|#E1251B|0|CNY|1|MONTH|ALIPAY|||jd.com|ShoppingCart
+cn_pdd|拼多多|SHOPPING|#E02E24|0|CNY|1|MONTH|ALIPAY|||pinduoduo.com|ShoppingBag
+cn_eleme|饿了么|LIFE|#0085FF|0|CNY|1|MONTH|ALIPAY|||ele.me|Restaurant
+cn_meituan|美团|LIFE|#FFD100|0|CNY|1|MONTH|ALIPAY|||meituan.com|Restaurant
+cn_didi|滴滴出行|LIFE|#FF7D41|0|CNY|1|MONTH|ALIPAY|||didi.com|LocalTaxi
+cn_ctrip|携程旅行|CAR|#2577E3|0|CNY|1|MONTH|ALIPAY|||ctrip.com|Flight
+cn_hema|盒马|SHOPPING|#0089FF|0|CNY|1|MONTH|ALIPAY|||freshippo.com|ShoppingBag
+cn_luckin|瑞幸咖啡|LIFE|#002FA7|0|CNY|1|MONTH|ALIPAY|||luckincoffee.com|LocalCafe
+cn_dewu|得物|SHOPPING|#1F1F1F|0|CNY|1|MONTH|ALIPAY|||dewu.com|ShoppingBag
+cn_lark|飞书|TOOLS|#3370FF|0|CNY|1|MONTH|ALIPAY|||feishu.cn|Chat
+cn_dingtalk|钉钉|TOOLS|#0089FF|0|CNY|1|MONTH|ALIPAY|||dingtalk.com|Chat
+cn_wps|WPS Office|TOOLS|#D4301D|0|CNY|1|MONTH|ALIPAY|||wps.cn|Description
+cn_weibo|微博|SOCIAL|#E6162D|0|CNY|1|MONTH|ALIPAY|||weibo.com|Chat
+cn_douban|豆瓣|LIFE|#2D963D|0|CNY|1|MONTH|ALIPAY|||douban.com|Star
+cn_bilibili|哔哩哔哩|VIDEO|#00A1D6|0|CNY|1|MONTH|ALIPAY|||bilibili.com|VideoLibrary
+cn_tencent|腾讯|LIFE|#0052D9|0|CNY|1|MONTH|ALIPAY|||tencent.com|Groups
+cn_tencentcloud|腾讯云|TOOLS|#006EFF|0|CNY|1|MONTH|ALIPAY|||cloud.tencent.com|Cloud
+cn_alibabacloud|阿里云|TOOLS|#FF6A00|0|CNY|1|MONTH|ALIPAY|||aliyun.com|Cloud
+cn_bytedance|字节跳动|LIFE|#3C8CFF|0|CNY|1|MONTH|ALIPAY|||bytedance.com|Apps
+cn_cmb|招商银行|LIFE|#C8161D|0|CNY|1|MONTH|ALIPAY|||cmbchina.com|AccountBalance
+cn_icbc|工商银行|LIFE|#C8161D|0|CNY|1|MONTH|ALIPAY|||icbc.com.cn|AccountBalance
+cn_boc|中国银行|LIFE|#C8102E|0|CNY|1|MONTH|ALIPAY|||boc.cn|AccountBalance
+cn_beike|贝壳找房|LIFE|#00AE66|0|CNY|1|MONTH|ALIPAY|||ke.com|Home
+cn_lianjia|链家|LIFE|#00AE66|0|CNY|1|MONTH|ALIPAY|||lianjia.com|Home
+cn_deepseek|DeepSeek|AI|#4D6BFE|0|CNY|1|MONTH|ALIPAY|||deepseek.com|AutoAwesome
+cn_qwen|通义千问|AI|#6D28D9|0|CNY|1|MONTH|ALIPAY|||tongyi.aliyun.com|AutoAwesome
+cn_doubao|豆包|AI|#3370FF|0|CNY|1|MONTH|ALIPAY|||doubao.com|AutoAwesome
+cn_kimi|Kimi|AI|#4A5568|0|CNY|1|MONTH|ALIPAY|||kimi.moonshot.cn|AutoAwesome
+cn_minimax|MiniMax|AI|#111827|0|CNY|1|MONTH|ALIPAY|||minimaxi.com|AutoAwesome
+cn_zhipu|智谱清言|AI|#4B5AE4|0|CNY|1|MONTH|ALIPAY|||chatglm.cn|AutoAwesome
+ph_iphone|Apple iPhone|DIGITAL|#000000|0|CNY|1|MONTH|APP_STORE||iPhone|apple.com|Smartphone
+ph_ipad|Apple iPad|DIGITAL|#000000|0|CNY|1|MONTH|APP_STORE||iPad|apple.com|TabletAndroid
+ph_honor|荣耀|DIGITAL|#0068B7|0|CNY|1|MONTH|ALIPAY|||honor.com|Smartphone
+ph_oppo|OPPO|DIGITAL|#2D683D|0|CNY|1|MONTH|ALIPAY|||oppo.com|Smartphone
+ph_vivo|vivo|DIGITAL|#415FFF|0|CNY|1|MONTH|ALIPAY|||vivo.com.cn|Smartphone
+ph_iqoo|iQOO|DIGITAL|#415FFF|0|CNY|1|MONTH|ALIPAY|||iqoo.com|Smartphone
+ph_realme|realme|DIGITAL|#FFCF00|0|CNY|1|MONTH|ALIPAY|||realme.com|Smartphone
+ph_samsung|三星|DIGITAL|#1428A0|0|CNY|1|MONTH|ALIPAY|||samsung.com.cn|Smartphone
+cam_canon|佳能 Canon|DIGITAL|#CC0000|0|CNY|1|MONTH|ALIPAY|||canon.com|PhotoCamera
+cam_nikon|尼康 Nikon|DIGITAL|#F4B41A|0|CNY|1|MONTH|ALIPAY|||nikon.com|PhotoCamera
+cam_fujifilm|富士 Fujifilm|DIGITAL|#0089CF|0|CNY|1|MONTH|ALIPAY|||fujifilm.com|PhotoCamera
+cam_leica|徕卡 Leica|DIGITAL|#C8102E|0|CNY|1|MONTH|ALIPAY|||leica-camera.com|PhotoCamera
+cam_gopro|GoPro|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||gopro.com|VideoCameraFront
+cam_dji|大疆 DJI|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||dji.com|Flight
+cam_insta360|影石 Insta360|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||insta360.com|PhotoCamera
+cam_panasonic|松下 Panasonic|DIGITAL|#0046AD|0|CNY|1|MONTH|ALIPAY|||panasonic.com|PhotoCamera
+cam_olympus|奥林巴斯 Olympus|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||explore.omsystem.com|PhotoCamera
+cam_sigma|适马 Sigma|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||sigma-global.com|PhotoCamera
+cam_pentax|宾得 Pentax|DIGITAL|#C8102E|0|CNY|1|MONTH|ALIPAY|||pentax.com|PhotoCamera
+pw_cuktech|酷泰科 Cuktech|DIGITAL|#1F2937|0|CNY|1|MONTH|ALIPAY|||cuktech.com|BatteryChargingFull
+pw_anker|安克 Anker|DIGITAL|#00A8E1|0|CNY|1|MONTH|ALIPAY|||anker.com|BatteryChargingFull
+pw_baseus|倍思 Baseus|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||baseus.com|BatteryChargingFull
+pw_belkin|贝尔金 Belkin|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||belkin.com|BatteryChargingFull
+pw_pisen|品胜 Pisen|DIGITAL|#E4002B|0|CNY|1|MONTH|ALIPAY|||pisen.com.cn|BatteryChargingFull
+re_longfor|龙湖地产|HOUSING|#003B7A|0|CNY|1|MONTH|ALIPAY|||longfor.com|Home
+re_poly|保利地产|HOUSING|#006837|0|CNY|1|MONTH|ALIPAY|||poly.com.cn|Home
+re_countrygarden|碧桂园|HOUSING|#007A4D|0|CNY|1|MONTH|ALIPAY|||countrygarden.com.cn|Home
+re_crland|华润置地|HOUSING|#E4002B|0|CNY|1|MONTH|ALIPAY|||crland.com|Home
+asset_home|房子|OTHER|#4F46E5|0|CNY|1|MONTH|ALIPAY|||asset|Home
+asset_building|楼房|OTHER|#334155|0|CNY|1|MONTH|ALIPAY|||asset|Apartment
+asset_laptop|电脑|OTHER|#4F46E5|0|CNY|1|MONTH|ALIPAY|||asset|Laptop
+asset_tablet|平板|OTHER|#0E9BD1|0|CNY|1|MONTH|ALIPAY|||asset|TabletAndroid
+asset_phone|手机|OTHER|#10B981|0|CNY|1|MONTH|ALIPAY|||asset|Smartphone
+asset_camera|相机|OTHER|#334155|0|CNY|1|MONTH|ALIPAY|||asset|PhotoCamera
+asset_car|汽车|OTHER|#DC2626|0|CNY|1|MONTH|ALIPAY|||asset|DirectionsCar
+asset_gold|黄金|OTHER|#F59E0B|0|CNY|1|MONTH|ALIPAY|||asset|MonetizationOn
+asset_watch|手表|OTHER|#7C3AED|0|CNY|1|MONTH|ALIPAY|||asset|Watch
+asset_sofa|沙发|OTHER|#B45309|0|CNY|1|MONTH|ALIPAY|||asset|Weekend
+asset_tv|电视|OTHER|#2563EB|0|CNY|1|MONTH|ALIPAY|||asset|Tv
+asset_washer|洗衣机|OTHER|#0891B2|0|CNY|1|MONTH|ALIPAY|||asset|LocalLaundryService
+asset_ac|空调|OTHER|#0284C7|0|CNY|1|MONTH|ALIPAY|||asset|AcUnit
+asset_headphones|耳机|OTHER|#4F46E5|0|CNY|1|MONTH|ALIPAY|||asset|Headphones
+asset_wallet|钱包|OTHER|#059669|0|CNY|1|MONTH|ALIPAY|||asset|AccountBalanceWallet
+cn_xhs|小红书|SOCIAL|#FF2442|0|CNY|1|MONTH|ALIPAY|||xiaohongshu.com|PhotoCamera
+cn_zhihu|知乎|SOCIAL|#0084FF|0|CNY|1|MONTH|ALIPAY|||zhihu.com|Help
+cn_kuaishou|快手|VIDEO|#FF4906|0|CNY|1|MONTH|ALIPAY|||kuaishou.com|VideoLibrary
+cn_douyin|抖音|VIDEO|#000000|0|CNY|1|MONTH|ALIPAY|||douyin.com|VideoLibrary
+cn_tiktok|TikTok|VIDEO|#000000|0|CNY|1|MONTH|ALIPAY|||tiktok.com|VideoLibrary
+cn_qq|QQ|SOCIAL|#1EBAFC|0|CNY|1|MONTH|ALIPAY|||qq.com|Chat
+cn_netease_music|网易云音乐|MUSIC|#D43C33|0|CNY|1|MONTH|ALIPAY|||music.163.com|MusicNote
+cn_mihoyo|米哈游|GAME|#4EA4DD|0|CNY|1|MONTH|ALIPAY|||mihoyo.com|SportsEsports
+cn_airchina|中国国航|CAR|#E30E17|0|CNY|1|MONTH|ALIPAY|||airchina.com.cn|Flight
+cn_ceair|中国东航|CAR|#1A2477|0|CNY|1|MONTH|ALIPAY|||ceair.com|Flight
+cn_csz|中国南航|CAR|#008BCB|0|CNY|1|MONTH|ALIPAY|||csair.com|Flight
+ph_oneplus|一加|DIGITAL|#F5010C|0|CNY|1|MONTH|ALIPAY|||oneplus.com|Smartphone
+ph_meizu|魅族|DIGITAL|#FF4132|0|CNY|1|MONTH|ALIPAY|||meizu.com|Smartphone
+ph_sony|索尼|DIGITAL|#FFFFFF|0|CNY|1|MONTH|ALIPAY|||sony.com.cn|Smartphone
+ph_motorola|摩托罗拉|DIGITAL|#E1140A|0|CNY|1|MONTH|ALIPAY|||motorola.com|Smartphone
+ph_lenovo|联想|DIGITAL|#E2231A|0|CNY|1|MONTH|ALIPAY|||lenovo.com|Laptop
+ph_asus|华硕|DIGITAL|#000000|0|CNY|1|MONTH|ALIPAY|||asus.com|Laptop
+re_sunac|融创中国|HOUSING|#C8102E|0|CNY|1|MONTH|ALIPAY|||sunac.com.cn|Home
