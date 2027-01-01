@@ -92,8 +92,8 @@ fun AssetsScreen(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize().padding(pad),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(span = { GridItemSpan(2) }) {
                 PageHeader(
@@ -197,7 +197,7 @@ fun AssetsScreen(
                         "资产清单 · ${assets.size}",
                         style = MaterialTheme.typography.labelLarge,
                         color = cs.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp),
+                        modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 2.dp),
                     )
                 }
                 items(assets, key = { it.id }) { a -> AssetTile(a, st, cur, Modifier.fillMaxWidth()) { onOpen(a.id) } }
@@ -236,11 +236,11 @@ private fun AssetTile(
             .safeClickable { onOpen(a.id) },
     ) {
         Column(
-            Modifier.fillMaxSize().padding(14.dp),
+            Modifier.fillMaxSize().padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SubIcon(a.iconType, a.iconValue, a.color, a.name, size = 48.dp)
+                SubIcon(a.iconType, a.iconValue, a.color, a.name, size = 64.dp)
                 Spacer(Modifier.weight(1f))
                 if (a.purchasePrice > 0.0) {
                     Pill(
@@ -252,7 +252,7 @@ private fun AssetTile(
             Column {
                 Text(a.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(a.category.label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     Currencies.formatList(converted, cur),
                     style = MaterialTheme.typography.titleMedium.merge(TabularNums),
