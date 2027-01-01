@@ -347,30 +347,18 @@ private fun GlassOverlayImpl(
     val outerColorScheme = androidx.compose.material3.MaterialTheme.colorScheme
     val outerTypography = androidx.compose.material3.MaterialTheme.typography
 
-    // ★★★2026-11-04【第四版 · 真高斯模糊】
-    //   背景层现在会在弹窗打开时做真 GPU 模糊（见 MainActivity 的 bgBlur），
-    //   所以弹窗**不再需要靠白膜压住背后的字** —— 背后已经是一团柔和的色块。
-    //   膜从 0.96 直接降到 0.56（深色 0.62）：背后那层糊掉的颜色透上来，
-    //   这才是 Web `background: rgba(255,255,255,0.15) + backdrop-filter: blur()` 的观感。
-    //
-    //   ★降级保护：拿不到 GPU 模糊的机器（API<31 / 安全模式 / 截图测试）仍然走 0.96 厚膜，
-    //    否则背后每一行字都会清晰地穿进弹窗，那是没法读的。
-    // ★★2026-11-04 只要本机有 GPU 能力，背景就一定有那层模糊
-    //   （由 MainActivity 的 overlayCount 层负责，弹窗只画膜）。
-    //   拿不到 GPU 模糊的机器（API<31 / 安全模式 / 截图测试）退回 0.96 厚膜。
-    val bgBlurred = com.xixi.subscription.ui.liquid.LiquidGlass.gpuEffectsUsable
-    // 弹窗里已经有一层真模糊（见下面的 drawBackdrop），膜只负责"压住可读性"：
-    //   0.58 / 0.64 —— 背后那团糊掉的颜色透上来，字仍然压得住。
-    //   拿不到 GPU 模糊的机器（API<31 / 安全模式 / 截图测试）退回 0.96 厚膜，
-    //   否则背后每一行字都会清晰地穿进弹窗。
+    // ★★★2027-01-01 修复「弹窗一弹出整个页面就糊/发白」：
+    //   旧版靠 MainActivity 给内容层加 Modifier.blur(16.dp) + 这里 0.58 全屏白膜
+    //   模拟 Web backdrop-filter，结果整页被高斯模糊 + 白膜冲淡。
+    //   现内容层保持清晰，遮罩只做轻微分层（浅 0.14 / 深 0.30），
+    //   可读性由弹窗卡片自身 0.92/0.88 玻璃膜承担 —— 背景清晰透出，弹窗依旧清楚。
+    val bgBlurred = false
     val veilAlpha = when {
-        // 灯箱里的确认框：背后是黑底照片，没有背景模糊，必须用厚膜
+        // 灯箱里的确认框：背后是黑底照片，需要厚膜
         opaqueVeil && isDark -> 0.94f
         opaqueVeil -> 0.92f
-        bgBlurred && isDark -> 0.64f
-        bgBlurred -> 0.58f
-        isDark -> 0.97f
-        else -> 0.96f
+        isDark -> 0.48f
+        else -> 0.40f
     }
 
 
@@ -712,23 +700,21 @@ private fun OverlayBody(
                 // 吃掉点击，避免穿透到遮罩触发关闭
                 .clickable(interactionSource = blockSource, indication = null) { }
         ) {
-            // ── 底：半透膜（模糊由 MainActivity 那层全屏背景层提供）──
+            // ── 底：弹窗卡片玻璃膜（与全屏遮罩分开：遮罩 0.40/0.48 让背景清晰分层，
+            //    卡片 0.92/0.88 保证背后文字不穿进来）──
+            val cardAlpha = if (isDark) 0.88f else 0.92f
             //
             // ★★★2026-11-04【最终版】弹窗不再自己采样背景。
             //
             //   试过三条路：① 自己 drawBackdrop 采样（顶层好用，页面内自采样糊成一团）
             //              ② 塞进 Popup 再采样（跨窗口画不出来，设置页一个都没有）
             //              ③ 整层 blur 包页面（弹窗一起被糊）
-            //   最终选：**模糊在主窗口做一层**（MainActivity 的 overlayCount 那层），
-            //   弹窗只是盖在上面的半透明卡片 —— 和 Web 的 DOM 结构一模一样：
-            //   遮罩层负责 backdrop-filter，弹窗自身 background 只有 0.15。
-            //
-            //   所以这里只画膜，不碰 backdrop。膜 0.55 / 0.62：
-            //   能透出背后那层糊掉的色块，字又压得住。
+            //   2027-01-01 定型：不做整页模糊，遮罩只轻微分层（见上方 veilAlpha），
+            //   弹窗卡片自身用 0.92/0.88 玻璃膜保证可读性，背景清晰可见。
             Box(
                 Modifier.matchParentSize().background(
-                    if (isDark) Color(0xFF1B2740).copy(alpha = veilAlpha)
-                    else Color.White.copy(alpha = veilAlpha)
+                    if (isDark) Color(0xFF1B2740).copy(alpha = cardAlpha)
+                    else Color.White.copy(alpha = cardAlpha)
                 )
             )
             // ── ③ 内容 ──
