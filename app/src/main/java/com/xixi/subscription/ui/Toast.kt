@@ -80,17 +80,20 @@ fun AppToastHost() {
         ) {
             val text = msg ?: ""
             val bg = when (AppToast.kind) {
+                "warning" -> if (isDark) Color(0xFF4A3410).copy(alpha = 0.46f) else Color(0xFFFFF3CD).copy(alpha = 0.46f)
                 "error" -> if (isDark) C.dangerBgDark.copy(alpha = 0.40f) else Color(0xFFFEE2E2).copy(alpha = 0.40f)
                 "success" -> if (isDark) Color(0xFF0A3C28).copy(alpha = 0.40f) else Color(0xFFDCFCE7).copy(alpha = 0.40f)
                 else -> if (isDark) Color(0xFF283244).copy(alpha = 0.40f) else C.slate200.copy(alpha = 0.40f)
             }
             val stroke = when (AppToast.kind) {
-                "error" -> (if (isDark) C.red400 else DangerRed).copy(alpha = 0.55f)
+                "warning" -> (if (isDark) Color(0xFFFBBF24) else Color(0xFFF59E0B)).copy(alpha = 0.60f)
+            "error" -> (if (isDark) C.red400 else DangerRed).copy(alpha = 0.55f)
                 "success" -> (if (isDark) Color(0xFF4ADE80) else C.green500).copy(alpha = 0.55f)
                 else -> (if (isDark) C.slate400 else C.slate500).copy(alpha = 0.55f)
             }
             val ink = when (AppToast.kind) {
-                "error" -> if (isDark) C.red200 else C.red700
+                "warning" -> if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E)
+            "error" -> if (isDark) C.red200 else C.red700
                 "success" -> if (isDark) Color(0xFFBBF7D0) else Color(0xFF166534)
                 else -> if (isDark) C.slate200 else C.slate700
             }
@@ -100,6 +103,7 @@ fun AppToastHost() {
                 else -> if (isDark) C.slate400 else C.slate500
             }
             val icon = when (AppToast.kind) {
+                "warning" -> Icons.Filled.Info
                 "error" -> Icons.Filled.Error
                 "success" -> Icons.Filled.CheckCircle
                 else -> Icons.Filled.Info
