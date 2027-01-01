@@ -33,6 +33,8 @@ class App : Application() {
         com.xixi.subscription.data.CrashGuard.install(this)
         com.xixi.subscription.ui.liquid.LiquidGlass.init(this)
         notifier.createChannels()
+        // ★涨价 / 试用决定结果在前台弹玻璃提示（后台同时发通知）
+        processor.onPriceUp = { msg -> com.xixi.subscription.ui.AppToast.show(msg, "warning") }
         Scheduler.schedulePeriodicWork(this)
         appScope.launch {
             Scheduler.runAll(this@App)
