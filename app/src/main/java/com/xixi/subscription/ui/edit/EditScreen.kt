@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
@@ -125,6 +126,12 @@ internal class Form {
     var categoryNote by mutableStateOf("")
     /** 起始账单日（只有订阅有），null = 用默认值（添加那一年的第一个账单日） */
     var first by mutableStateOf<LocalDate?>(null)
+    /** 免费试用结束日（只有普通订阅有），null = 非试用 */
+    var trialEnd by mutableStateOf<LocalDate?>(null)
+    /** 预退订：到期不续，到期后自动归档 */
+    var pendingCancel by mutableStateOf(false)
+    /** 最近一次标记「用过」的日期 */
+    var lastUsed by mutableStateOf<LocalDate?>(null)
     /** 按当前填的周期和下次付款日算出的默认起始账单日 */
     fun defaultFirst(): LocalDate =
         build(requireName = false)?.takeIf { !it.isInstallment }?.copy(firstBillingDay = null)?.let { Billing.defaultFirstBillingDay(it) } ?: next
@@ -193,6 +200,9 @@ internal class Form {
         remind = s.remindEnabled; remindDays = s.remindDaysBefore; active = s.active; note = s.note; presetKey = s.presetKey
         payMethodNote = s.payMethodNote; categoryNote = s.categoryNote
         first = s.firstBillingDay?.let(LocalDate::ofEpochDay)
+        trialEnd = s.trialEndDay?.let(LocalDate::ofEpochDay)
+        pendingCancel = s.pendingCancel
+        lastUsed = s.lastUsedDay?.let(LocalDate::ofEpochDay)
         kind = s.kind
         balance = if (s.balance == 0.0) "" else s.balance.plain(); balanceTouched = false
         if (s.isInstallment) {
@@ -217,6 +227,10 @@ internal class Form {
             instCurrent = Installments.currentTerm(s).toString()
         }
         if (!balanceTouched) balance = if (s.balance == 0.0) "" else s.balance.plain()
+        if (trialEnd != null && s.trialEndDay == null && s.nextBillingDay != o.nextBillingDay) {
+            trialEnd = null
+            next = LocalDate.ofEpochDay(s.nextBillingDay)
+        }
         original = s
     }
 
@@ -281,6 +295,8 @@ internal class Form {
                     instStartDay = Installments.startFrom(next, current, cnt, cycleUnit, anchor).toEpochDay(),
                     balance = bal,
                     payMethodNote = payMethodNote.trim(), categoryNote = categoryNote.trim(),
+                    trialEndDay = null, pendingCancel = false,
+                    lastUsedDay = o?.lastUsedDay ?: LocalDate.now().toEpochDay(),
                 ),
             )
         }
@@ -299,6 +315,9 @@ internal class Form {
             payMethodNote = payMethodNote.trim(), categoryNote = categoryNote.trim(),
             // 起始账单日不能晚于下次付款日
             firstBillingDay = first?.let { minOf(it, next) }?.toEpochDay(),
+            trialEndDay = trialEnd?.toEpochDay(),
+            pendingCancel = pendingCancel,
+            lastUsedDay = o?.lastUsedDay ?: LocalDate.now().toEpochDay(),
         )
     }
 }
@@ -312,6 +331,7 @@ private val FormSaver = androidx.compose.runtime.saveable.listSaver<Form, Any?>(
             f.note, f.presetKey, f.loaded,
             f.kind.name, f.instPrincipal, f.instTerms, f.instRate, f.instMethod.name, f.instFirst, f.instCurrent,
             f.balance, f.balanceTouched, f.payMethodNote, f.categoryNote, f.first?.toEpochDay(), f.anchorFrom?.toEpochDay(),
+            f.trialEnd?.toEpochDay(), f.pendingCancel, f.lastUsed?.toEpochDay(),
         )
     },
     restore = { l ->
@@ -329,6 +349,9 @@ private val FormSaver = androidx.compose.runtime.saveable.listSaver<Form, Any?>(
             payMethodNote = l[27] as String; categoryNote = l[28] as String
             first = (l[29] as Long?)?.let(LocalDate::ofEpochDay)
             anchorFrom = (l[30] as Long?)?.let(LocalDate::ofEpochDay)
+            trialEnd = (l[31] as Long?)?.let(LocalDate::ofEpochDay)
+            pendingCancel = l[32] as Boolean
+            lastUsed = (l[33] as Long?)?.let(LocalDate::ofEpochDay)
         }
     },
 )
@@ -354,6 +377,7 @@ fun EditScreen(vm: MainViewModel, id: Long, presetKey: String?, onBack: () -> Un
     var currencyDlg by remember { mutableStateOf(false) }
     var dateDlg by remember { mutableStateOf(false) }
     var firstDlg by remember { mutableStateOf(false) }
+    var trialDlg by remember { mutableStateOf(false) }
     var deleteDlg by remember { mutableStateOf(false) }
     var prepayDlg by remember { mutableStateOf(false) }
     var undoRecord by remember { mutableStateOf<com.xixi.subscription.data.PaymentRecord?>(null) }
@@ -491,6 +515,45 @@ fun EditScreen(vm: MainViewModel, id: Long, presetKey: String?, onBack: () -> Un
 
             androidx.compose.animation.AnimatedVisibility(visible = form.active || paidOff) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (!form.isInstallment) Group("免费试用") {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SwitchRow(
+                        Icons.Rounded.Schedule, extra.warning, "免费试用",
+                        null,
+                        form.trialEnd != null,
+                    ) { on ->
+                        form.trialEnd = if (on) LocalDate.now().plusDays(7) else null
+                    }
+                    if (form.trialEnd != null) {
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainer)
+                                .safeClickable { trialDlg = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("试用结束日", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                                val left = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), form.trialEnd)
+                                Text(
+                                    form.trialEnd!!.format(DateTimeFormatter.ofPattern("yyyy年M月d日（E）", java.util.Locale.CHINA)) +
+                                        (if (left >= 0) " · 剩 $left 天" else " · 已结束"),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.outline)
+                        }
+                        if (id > 0 && form.original?.trialEndDay != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                com.xixi.subscription.ui.components.GlassButton("转为付费订阅", {
+                                    form.original?.let(vm::convertTrial); onBack()
+                                }, Modifier.weight(1f), primary = true)
+                                com.xixi.subscription.ui.components.GlassButton("取消试用", {
+                                    form.original?.let(vm::cancelTrial); onBack()
+                                }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
             if (form.isInstallment) {
                 InstallmentFields(form, showErrors, onCurrency = { currencyDlg = true }, onDate = { dateDlg = true })
                 InstallmentPlan(form)
@@ -575,6 +638,14 @@ fun EditScreen(vm: MainViewModel, id: Long, presetKey: String?, onBack: () -> Un
                         Icons.Rounded.Autorenew, extra.success, if (form.isInstallment) "自动扣款" else "自动续费",
                         null, form.autoRenew,
                     ) { form.autoRenew = it }
+                    if (!form.isInstallment) {
+                        Spacer(Modifier.height(6.dp))
+                        SwitchRow(
+                            Icons.Rounded.Close, extra.danger, "到期不续（预退订）",
+                            null,
+                            form.pendingCancel,
+                        ) { form.pendingCancel = it }
+                    }
                 }
             }
 
@@ -630,6 +701,27 @@ fun EditScreen(vm: MainViewModel, id: Long, presetKey: String?, onBack: () -> Un
                     form.note, { form.note = it }, "账号、套餐等（可选）", singleLine = false,
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                 )
+            }
+
+            Group("使用记录") {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val last = com.xixi.subscription.domain.Features.lastUsedDate(
+                        form.original ?: form.build(requireName = false) ?: Subscription(name = "", amount = 0.0, currency = "", nextBillingDay = 0, anchorDay = 1, lastUsedDay = form.lastUsed?.toEpochDay()),
+                    )
+                    val idle = java.time.temporal.ChronoUnit.DAYS.between(last, LocalDate.now())
+                    Text(
+                        "上次使用：${last.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))} · 已 $idle 天",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (idle >= 365 && form.active) extra.danger else cs.onSurfaceVariant,
+                    )
+                    if (id > 0) {
+                        com.xixi.subscription.ui.components.GlassButton(
+                            if (last == LocalDate.now()) "今天已标记使用" else "标记今天用过",
+                            { form.original?.let(vm::markUsed) },
+                            Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
 
             if (id > 0) {
@@ -738,6 +830,17 @@ fun EditScreen(vm: MainViewModel, id: Long, presetKey: String?, onBack: () -> Un
                     form.anchorFrom = null
                 }
                 dateDlg = false
+            },
+        )
+    }
+    if (trialDlg) {
+        com.xixi.subscription.ui.GlassDateTimePicker(
+            initial = (form.trialEnd ?: LocalDate.now().plusDays(7)).toString(),
+            withTime = false,
+            onDismiss = { trialDlg = false },
+            onConfirm = { s ->
+                runCatching { LocalDate.parse(s) }.onSuccess { form.trialEnd = it }
+                trialDlg = false
             },
         )
     }
