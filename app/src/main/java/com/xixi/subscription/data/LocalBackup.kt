@@ -102,7 +102,9 @@ object LocalBackup {
         var count = "—"
         try {
             val o = JSONObject(f.readText())
-            count = "${o.optJSONArray("subscriptions")?.length() ?: 0} 个订阅"
+            val subs = o.optJSONArray("subscriptions")?.length() ?: 0
+            val assets = o.optJSONArray("assets")?.length() ?: 0
+            count = "$subs 个订阅 · $assets 项资产"
         } catch (e: Throwable) {
             // 文件损坏就只显示大小
         }
