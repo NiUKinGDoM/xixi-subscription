@@ -18,6 +18,7 @@ import com.xixi.subscription.data.Currencies
 import com.xixi.subscription.data.IconType
 import com.xixi.subscription.data.Subscription
 import com.xixi.subscription.domain.Billing
+import com.xixi.subscription.domain.Features
 import com.xixi.subscription.ui.components.IconFiles
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -79,7 +80,60 @@ class Notifier(private val context: Context) {
         post(sub, "${sub.name} 已逾期 $days 天未确认付款", "账单日 $dueText · ${Currencies.formatList(amount, sub.currency)}，付完后点「已付款」", withConfirm = true)
     }
 
-    private fun post(sub: Subscription, title: String, text: String, withConfirm: Boolean) {
+    /** 试用结束前 3 天 / 1 天强提醒：通知直接选「转付费」或「取消试用」 */
+    fun trialDecision(sub: Subscription, left: Long) {
+        val whenText = when {
+            left > 0 -> "还剩 $left 天"
+            left == 0L -> "今天结束"
+            else -> "已结束"
+        }
+        val convert = PendingIntent.getBroadcast(
+            context, sub.id.toInt() + 3000,
+            Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.ACTION_TRIAL_CONVERT)
+                .putExtra(ActionReceiver.EXTRA_ID, sub.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val cancel = PendingIntent.getBroadcast(
+            context, sub.id.toInt() + 4000,
+            Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.ACTION_TRIAL_CANCEL)
+                .putExtra(ActionReceiver.EXTRA_ID, sub.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        post(
+            sub, "${sub.name} 免费试用$whenText",
+            "请选择取消试用，还是转为 ${Currencies.formatList(sub.amount, sub.currency)} / ${Billing.cycleText(sub)} 的付费订阅",
+            withConfirm = false,
+            priority = NotificationCompat.PRIORITY_MAX,
+            actions = listOf("转付费" to convert, "取消试用" to cancel),
+        )
+    }
+
+    /** 预退订（到期不续）：提醒去平台关闭自动续费，而不是提醒付款 */
+    fun pendingCancel(sub: Subscription, today: LocalDate) {
+        val due = LocalDate.ofEpochDay(sub.nextBillingDay)
+        val left = ChronoUnit.DAYS.between(today, due)
+        val whenText = if (left <= 0) "今天" else "${left}天后（${due.format(DateTimeFormatter.ofPattern("M月d日"))}）"
+        post(
+            sub, "${sub.name} ${whenText}到期 · 到期不续",
+            "已设预退订，请提前去「${sub.payMethodLabel}」关闭自动续费，避免被扣款。到期后本 App 会自动归档，记录不会删除。",
+            withConfirm = false,
+        )
+    }
+
+    /** 涨价提示：「XX从15涨到18」 */
+    fun priceUp(sub: Subscription, from: Double, to: Double) {
+        post(
+            sub, "${sub.name}涨价了",
+            Features.priceIncreaseText(sub.name, from, to, sub.currency),
+            withConfirm = false,
+        )
+    }
+
+    private fun post(
+        sub: Subscription, title: String, text: String, withConfirm: Boolean,
+        priority: Int = NotificationCompat.PRIORITY_HIGH,
+        actions: List<Pair<String, PendingIntent>> = emptyList(),
+    ) {
         if (!canPost()) return
         val open = PendingIntent.getActivity(
             context, sub.id.toInt(),
@@ -97,7 +151,7 @@ class Notifier(private val context: Context) {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(priority)
         if (withConfirm) {
             val confirm = PendingIntent.getBroadcast(
                 context, sub.id.toInt(),
@@ -106,6 +160,7 @@ class Notifier(private val context: Context) {
             )
             b.addAction(0, "已付款", confirm)
         }
+        actions.forEach { (label, pi) -> b.addAction(0, label, pi) }
         try {
             NotificationManagerCompat.from(context).notify(notifId(sub.id), b.build())
         } catch (_: SecurityException) {
