@@ -74,6 +74,7 @@ import com.xixi.subscription.ui.components.SubIcon
 import com.xixi.subscription.ui.theme.LocalExtra
 import com.xixi.subscription.ui.theme.TabularNums
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.YearMonth
 
 /** 统计图表用的分类配色（与品牌色无关，保证区分度） */
@@ -229,6 +230,82 @@ fun StatsScreen(vm: MainViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
                         Column(Modifier.padding(vertical = 8.dp)) {
                             inScope.sortedByDescending(::cost).take(10).forEachIndexed { i, s ->
                                 RankRow(i + 1, s, cost(s), scopeTotal, cur) { onOpen(s.id) }
+                            }
+                        }
+                    }
+                }
+
+                // ★涨价榜：从每次确认付款的历史里找出比上期贵的记录
+                val jumps = com.xixi.subscription.domain.Features.priceJumps(payments, st.subs)
+                if (jumps.isNotEmpty()) item {
+                    val extra = LocalExtra.current
+                    Group("涨价榜") {
+                        Column(Modifier.padding(vertical = 8.dp)) {
+                            jumps.take(10).forEachIndexed { i, j ->
+                                val sub = byId[j.subId]
+                                Row(
+                                    Modifier.fillMaxWidth().safeClickable { onOpen(j.subId) }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant,
+                                        modifier = Modifier.width(22.dp))
+                                    if (sub != null) {
+                                        SubIcon(sub.iconType, sub.iconValue, sub.color, sub.name, size = 32.dp)
+                                        Spacer(Modifier.width(10.dp))
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(j.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            "${LocalDate.ofEpochDay(j.day).format(DateTimeFormatter.ofPattern("yyyy年M月d日"))} · 共涨价 ${j.count} 次",
+                                            style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            "${fmtPlain(j.from)} → ${fmtPlain(j.to)}",
+                                            style = MaterialTheme.typography.titleSmall.merge(TabularNums), color = extra.danger,
+                                        )
+                                        Text(
+                                            "+${fmtPlain(j.increase)} ${Currencies.name(j.currency)}",
+                                            style = MaterialTheme.typography.labelSmall.merge(TabularNums), color = cs.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ★闲置检测：一年没标记使用过的订阅，提示清理
+                val idle = active.filter { com.xixi.subscription.domain.Features.isIdle(it, today) }
+                if (idle.isNotEmpty()) item {
+                    val extra = LocalExtra.current
+                    Group("闲置提醒 · 清理") {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            idle.forEach { s ->
+                                val yearly = st.rates.convert(Billing.periodCost(s, com.xixi.subscription.data.SummaryPeriod.YEAR), s.currency, cur)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    SubIcon(s.iconType, s.iconValue, s.color, s.name, size = 32.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(s.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            "已 ${com.xixi.subscription.domain.Features.idleDays(s, today)} 天未用 · 年 ${Currencies.formatList(yearly, cur)}",
+                                            style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        Modifier.clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainer)
+                                            .safeClickable { vm.markUsed(s) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) { Text("用过", style = MaterialTheme.typography.labelMedium, color = cs.primary) }
+                                    Spacer(Modifier.width(6.dp))
+                                    Box(
+                                        Modifier.clip(RoundedCornerShape(10.dp)).background(extra.danger.copy(alpha = 0.14f))
+                                            .safeClickable { onOpen(s.id) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) { Text("清理", style = MaterialTheme.typography.labelMedium, color = extra.danger) }
+                                }
                             }
                         }
                     }
@@ -591,3 +668,6 @@ private fun StatCell(label: String, value: String, modifier: Modifier) {
 }
 
 @Suppress("unused") private val keepImports = listOf(Category.OTHER, PayMethod.OTHER)
+
+private fun fmtPlain(v: Double): String =
+    (kotlin.math.round(v * 100) / 100.0).toBigDecimal().stripTrailingZeros().toPlainString()
