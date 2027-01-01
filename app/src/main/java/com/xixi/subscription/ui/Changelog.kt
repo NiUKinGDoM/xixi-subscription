@@ -44,6 +44,8 @@ data class VersionNote(
 
 object Changelog {
     val versions = listOf(
+        VersionNote("v1.0.2.1", "2027-01-01",
+            optimized = listOf("资产清单图标放大至 64dp，卡片内边距与网格间距收紧，视觉更紧凑")),
         VersionNote("v1.0.2.0", "2027-01-01",
             added = listOf("图标全量换为官方原版最新版（394 个预设）：相机品牌（佳能/尼康/富士/徕卡/GoPro/大疆/影石/松下/奥林巴斯/适马/宾得）、充电宝品牌（酷泰科/安克/倍思/贝尔金/品胜）、楼房与地产（龙湖/保利/碧桂园/华润置地/融创）、手机与平板品牌（iPhone/iPad/荣耀/OPPO/vivo/iQOO/realme/三星等）、国内常用 App（京东/拼多多/饿了么/美团/滴滴/飞书/钉钉/DeepSeek/豆包等）、15 个通用物件图标",
                            "底栏顺序调整为「订阅 / 日历 / 资产 / 设置」"),
